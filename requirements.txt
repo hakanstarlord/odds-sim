@@ -25,6 +25,6 @@ uvicorn>=0.52.4
 Authlib>=1.8.0
 httpx>=0.28.1
 itsdangerous>=2.2.0
-python-multipart>=0.0.32
+python-multipart>=0.0.34
 # Staging kapisi (deploy_uzak.sh) testleri release venv'inden kosar.
 pytest>=9.1.1
