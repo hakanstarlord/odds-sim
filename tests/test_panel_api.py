@@ -13,8 +13,14 @@ import numpy as np
 import pytest
 from fastapi.testclient import TestClient
 
-from odds_sim import db, fmt, kart_model, panel_api
+from odds_sim import butce, db, fmt, kart_model, panel_api
 from odds_sim.model import model_name
+
+# Acik kopyada damitilmis akis dosyasi yoktur (ucuncu taraf oran verisi);
+# gercek akisi VARSAYILAN yoldan okuyan testler o durumda atlanir.
+_AKIS_GEREKLI = pytest.mark.skipif(
+    not butce.STREAM_PATH.exists(),
+    reason="backtest_stream.csv acik kopyada yok; 'butce-sim --yenile' ile uretilir")
 
 F = "%Y-%m-%dT%H:%M:%SZ"
 
@@ -1506,6 +1512,7 @@ def test_butce_uclari_yazim_kabul_etmez(butce_api):
             assert getattr(client, yontem)(yol).status_code == 405, (yol, yontem)
 
 
+@_AKIS_GEREKLI
 def test_butce_bos_defterde_200(api):
     """Kasa tanimsiz + kupon yok: ay/onceki/projeksiyon null, senaryo tablosu
     yine cizilir (merdiven kasadan bagimsiz)."""
@@ -1597,6 +1604,7 @@ def test_esikler_koddan_gelir(butce_api):
     assert e["kapsam_cizgisi"] == round(butce.FLOW_COVERAGE_LINE, 4)
 
 
+@_AKIS_GEREKLI
 def test_senaryo_satirlari_scenario_banks_ile_ayni(butce_api):
     from odds_sim import butce
 
@@ -1616,6 +1624,7 @@ def test_dagilim_yuzdeliklerle_ayni_nesnede(butce_api):
         assert (r["dagilim"] is None) == (r["p5"] is None), r["kasa"]
 
 
+@_AKIS_GEREKLI
 def test_histogram_int_serilesir_ve_kutle_tam(butce_api):
     """np.int64 JSON'a serilesmez ve TEK sayac tum ucu 500 yapar (olculdu)."""
     client, _ = butce_api
@@ -1628,6 +1637,7 @@ def test_histogram_int_serilesir_ve_kutle_tam(butce_api):
     assert all(k is not None for k in d["kenar"])
 
 
+@_AKIS_GEREKLI
 def test_blok_alanlari_ayri_nesnede(butce_api):
     """Ayni adli alanlar (p_zarar, p5...) FARKLI simulasyondan gelir ve
     olculen fark gercektir — tek duzeye karistirilamaz."""
