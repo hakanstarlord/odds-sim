@@ -3,7 +3,7 @@
 # uretimi: python scripts/generate_hash_lock.py).
 requests>=2.34.2
 pandas>=3.0.5
-python-dotenv>=1.2.3
+python-dotenv>=1.2.4
 scipy>=1.18.1
 numpy>=2.5.2
 # streamlit[auth] ve altair 2026-09-02'de KALKTI: v1 (Streamlit) paneli
