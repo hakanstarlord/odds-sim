@@ -1,0 +1,31 @@
+# deploy_uzak.sh sunucuda bash ile kosar: CRLF checkout'u betigi kirar.
+# (deploy_server.bat ayrica tr -d '\r' ile ikinci emniyeti tasir.)
+deploy_uzak.sh text eol=lf
+
+# AYNI SINIF, 2026-08-16'ya kadar KORUMASIZDI: deploy/bin/* de sunucuda
+# kosar (bash ya da python3 shebang'i) ama kurulumu deploy akisinin
+# DISINDADIR — root oturumunda repodan elle kopyalanir (SEC01/OPS01
+# oturum notlari). Windows'ta autocrlf ile checkout edilirse shebang
+# satiri "\r" ile biter ve Linux "bad interpreter" verir. deploy_uzak.sh
+# icin verilmis karar bu dosyalari da kapsamaliydi.
+deploy/bin/* text eol=lf
+
+# 2026-09-03 CANLI KESINTI (13:14-16:08): /etc/cron.d/odds-simulator ve
+# odds-api.service root oturumunda CRLF'li kopyadan kuruldu — bu iki dosyanin
+# eol niteligi YOKTU ve Windows'ta core.autocrlf=true calisma agacini CRLF
+# yapiyordu; artefakt da calisma agacindan okundugu icin release agaci CRLF
+# tasidi. cron "bad minute ... this crontab file will be ignored" deyip
+# dosyayi TUMDEN yok saydi: daily ve fetch-closing hic baslamadi, panel
+# ayakta oldugu icin ancak closing.log'un mtime'indan fark edildi. deploy/
+# altindaki HER dosya sunucuya gider ve Linux araclari (cron, systemd, bash,
+# sudoers) icin CR kiricidir — kural artik dizin geneli. Ikinci sigorta
+# scripts/build_deploy_artifact.py (CR'li dosyayi paketlemez), ucuncusu
+# deploy_uzak.sh verify_cron_user (CR'li canli cron dosyasinda durur).
+deploy/** text eol=lf
+*.sh text eol=lf
+
+# Bu iki dosyayi betikler bayt-kesin capalarla duzenler: calisma kopyasi
+# her makinede LF kalmali (2026-09-03: dependabot dal checkout+autocrlf
+# DEFTER kopyasini CRLF yapti, capalar tutmadi).
+CLAUDE.md text eol=lf
+DEFTER.md text eol=lf

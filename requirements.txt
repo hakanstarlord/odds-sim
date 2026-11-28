@@ -1,0 +1,30 @@
+# NIYET dosyasi (alt sinirlar + gerekceler) — yerel gelistirme icin.
+# CI ve sunucu esitligi requirements.lock'tadir (HASH KILIDI; yeniden
+# uretimi: python scripts/generate_hash_lock.py).
+requests>=2.34.2
+pandas>=3.0.5
+python-dotenv>=1.2.3
+scipy>=1.18.1
+numpy>=2.5.2
+# streamlit[auth] ve altair 2026-09-02'de KALKTI: v1 (Streamlit) paneli
+# emekliye ayrildi (v1-panel-son etiketi). Kilit 63 -> 38 pine indi.
+# Pillow: arastirma/logo_isleme.py dogrudan kullaniyor
+# (lig/takim logolarinin koyu tema varyantini uretiyor).
+pillow>=12.3.0
+# Panel v2 API katmani (ADR-001): odds_sim/panel_api.py + panel_auth.py.
+# 0.141 asgari BILINCLI: 0.130 oncesi fastapi starlette'i <0.53'e kilitliyordu
+# ve kilitteki starlette 1.3.1 (streamlit 1.59'un bagimliligi) ile cakisirdi.
+# starlette/uvicorn/httpx/itsdangerous/authlib ZATEN kilitteydi (streamlit
+# 1.59 uvicorn ustunde kosuyor); fastapi yalniz pydantic'i ekletir.
+fastapi>=0.141.1
+# v2'nin DOGRUDAN ihtiyaclari 2026-09-02'ye kadar YALNIZ streamlit'in
+# bagimlilik agaci uzerinden kilide giriyordu (yukaridaki not). v1 kapatma
+# turu streamlit'i kilitten cikaracagi icin ACIKCA yazildi; tabanlar
+# kilitteki surumlere ESIT (sira kurali: once kilit, sonra taban).
+uvicorn>=0.52.4
+Authlib>=1.8.0
+httpx>=0.28.1
+itsdangerous>=2.2.0
+python-multipart>=0.0.32
+# Staging kapisi (deploy_uzak.sh) testleri release venv'inden kosar.
+pytest>=9.1.1

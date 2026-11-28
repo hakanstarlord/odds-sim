@@ -1,0 +1,120 @@
+#!/usr/bin/env python3
+"""Denetim zincirini ESCROW'DAKI anahtarla dogrular (OPS-01, 2026-08-18).
+
+NEDEN AYRI BETIK: escrow'un tam kaniti, yedekten geri yuklenen zincirin
+Hakan'in KENDI kaydindan alinan anahtarla dogrulanmasidir. Tatbikat bunu
+`.env`'den okusaydi HICBIR SEY kanitlamazdi - sunucuda anahtar zaten var;
+o kosum yalnizca "sunucu kendini dogrulayabiliyor" derdi.
+
+KULLANIM (anahtar STDIN'den; TERMINALE YAZILMAZ, EKRANA BASILMAZ):
+    odds-zincir-dogrula <gunluk-yolu> <beklenen-parmak-izi>
+    # anahtar stdin'den okunur, ornegin:
+    #   read -rs ANAHTAR && printf '%s' "$ANAHTAR" | odds-zincir-dogrula ...
+
+ANAHTAR NEDEN ARGV'DE DEGIL: komut satiri `ps` ciktisinda ve kabuk
+gecmisinde gorunur; sir argumana konmaz. Parmak izi (sha256'nin ilk 16
+hanesi) GIZLI DEGILDIR ve argv'de tasinabilir - escrow dosyasinda da
+acikca duruyor.
+
+Cikis kodlari: 0 dogrulandi | 1 dogrulama BASARISIZ | 2 kullanim/ortam
+hatasi | 3 zincir yok (tatbikat icin HATA DEGIL).
+"""
+
+import hashlib
+import os
+import sys
+from pathlib import Path
+
+
+def _audit_modulu():
+    """odds_sim.audit'i bulur; bulamazsa None.
+
+    NEDEN ARAMA GEREKIYOR: Python sys.path'e BETIGIN dizinini koyar, cwd'yi
+    DEGIL. Betik mutlak yolla cagrildiginda (tatbikatin yaptigi budur ve
+    /usr/local/bin'e kurulunca zaten mecburi) `import odds_sim` DUSER.
+    Ilk yazimda birebir boyleydi ve testte yakalandi — sunucuda da
+    kirilacakti. Adaylar sirayla denenir; hicbiri sys.path'i kalici
+    kirletmez (yalnizca bulunani ekler).
+    """
+    try:
+        from odds_sim import audit
+        return audit
+    except ImportError:
+        pass
+    adaylar = [
+        os.environ.get("ODDS_SURUM_KOK"),          # acik verilen surum koku
+        str(Path(__file__).resolve().parents[2]),  # depo/release: deploy/bin/../..
+        os.getcwd(),                               # tatbikat buraya cd eder
+        "/opt/odds_simulator/current",             # canli varsayilan
+    ]
+    for kok in adaylar:
+        if not kok or not (Path(kok) / "odds_sim" / "audit.py").is_file():
+            continue
+        sys.path.insert(0, kok)
+        try:
+            from odds_sim import audit
+            return audit
+        except ImportError:
+            sys.path.pop(0)
+    return None
+
+
+def main(argv: list[str]) -> int:
+    if len(argv) != 3:
+        print(__doc__.strip(), file=sys.stderr)
+        return 2
+    log_path = Path(argv[1])
+    beklenen_iz = argv[2].strip().lower()
+
+    if not log_path.exists():
+        print(f"ZINCIR YOK: {log_path} bulunamadi.")
+        print("  (panel mutasyonu hic kosmadiysa BEKLENEN durumdur - "
+              "dogrulanacak zincir yok, tatbikat bunu hata saymaz)")
+        return 3
+
+    # Anahtar STDIN'den; sonda satir sonu olabilir, kirpilir. Ekrana ASLA.
+    ham = sys.stdin.buffer.read()
+    anahtar = ham.strip()
+    if len(anahtar) < 32:
+        print("HATA: stdin'den >=32 baytlik anahtar okunamadi.", file=sys.stderr)
+        return 2
+
+    iz = hashlib.sha256(anahtar).hexdigest()[:16]
+    if iz != beklenen_iz:
+        # Hangi anahtarin verildigini SOYLEMEZ, yalnizca esitsizligi.
+        print("PARMAK IZI TUTMADI - verilen anahtar bu zincire ait degil.")
+        print(f"  beklenen: {beklenen_iz}")
+        print(f"  verilen : {iz}")
+        print("  (anahtar rotasyonu olduysa ESKI anahtar gerekir; yeni "
+              "anahtar eski zinciri dogrulamaz)")
+        return 1
+    print(f"Parmak izi eslesti ({iz}).")
+
+    audit = _audit_modulu()
+    if audit is None:
+        print("HATA: odds_sim iceri alinamadi. Betigi surumun kokunden ve "
+              "venv python'uyla kosturun ya da ODDS_SURUM_KOK verin.",
+              file=sys.stderr)
+        return 2
+
+    try:
+        _, son_hmac, sayac = audit.chain_state(log_path, key=anahtar)
+    except audit.AuditError as exc:
+        print(f"ZINCIR DOGRULANAMADI: {exc}")
+        return 1
+    except OSError as exc:
+        print(f"HATA: gunluk okunamadi ({exc})", file=sys.stderr)
+        return 2
+
+    if sayac == 0:
+        print("Zincir BOS (0 satir) - dogrulanacak kayit yok.")
+        return 3
+    print(f"ZINCIR DOGRULANDI: {sayac} satir, capa tutarli.")
+    print(f"  son HMAC: {son_hmac}")
+    print("  Bu, escrow'daki anahtarin YEDEKTEKI zinciri gercekten "
+          "dogruladiginin kanitidir (OPS-01 sezon arasi tatbikati).")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

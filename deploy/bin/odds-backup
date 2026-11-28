@@ -1,0 +1,227 @@
+#!/usr/bin/env bash
+# OPS-01: kanonik veri + KANIT DEFTERLERININ off-host (Backblaze B2, restic)
+# yedegi.
+#
+# odds-panel kullanicisiyla cron'dan kosar (root gerekmez - data'nin sahibi).
+# Sir ICERMEZ: kimlikler /etc/odds-backup.env'den okunur (root:odds-panel
+# 0640; RESTIC_REPOSITORY, RESTIC_PASSWORD_FILE, B2_ACCOUNT_ID,
+# B2_ACCOUNT_KEY). Kurulum: deploy/OPS01_OTURUM_NOTU.md.
+#
+# Kullanim:
+#   odds-backup            gunluk yedek + basari damgasi
+#   odds-backup prune      saklama politikasi (7 gunluk / 4 haftalik / 6 aylik)
+#   odds-backup --kuru     hicbir sey yazmadan KAPSAMI listeler (dogrulama)
+#
+# ---------------------------------------------------------------------------
+# KAPSAM MODELI 2026-08-18'DE TERSINE CEVRILDI (6. bagimsiz inceleme, P1-N2'nin
+# GERCEK kapanisi). Onceki surum `find -name '*.log'` BEYAZ LISTESI
+# kullaniyordu, yani kapsam FAIL-CLOSED idi: listede olmayan her yeni dosya
+# SESSIZCE yedek disinda kalirdi. Bunun bedeli olculdu - su dosyalar aylardir
+# yedeklenmiyordu ve biri KANONIK KANIT ARTEFAKTIDIR:
+#
+#   data/roi_results.csv      1,7 MB - KANONIK ROI DEFTERI (2026-07-24, 15.030
+#                             satir). MAX_PRICE_1X2, MAX_EV, Kelly/8,
+#                             TOTALS_VALUE_LEAGUES, makas slippage seti - kapi
+#                             sabitlerinin GEREKCESI bu dosyadan turetildi.
+#                             DB'den yeniden uretilebilir gorunur ama URETILEN
+#                             SEY AYNI DEFTER DEGILDIR (model/veri kaymasi
+#                             farkli sayilar verir) ve kapilarin belgeli
+#                             dayanagi dondurulmus 2026-07-24 anlik goruntusudur.
+#   data/roi_calib.csv        1,4 MB - kalibrasyon defteri (ayni sinif)
+#   data/roi_results_v1.csv, roi_results_b00.csv - varyant defterleri
+#   data/Matches_ext.csv      43 MB - tarihsel oran kaynagi (xgabora). UST
+#                             KAYNAK OLU (son veri commit'i 2025-06-27), yani
+#                             yeniden indirilemeyebilir; ustelik "bu kolonlar
+#                             acilis mi kapanis mi" sorusu (belgeli ACIK SORU)
+#                             ancak bu dosyadan cevaplanabilir.
+#   data/ingest_snapshots/    872 KB - ham saglayici govdeleri (adli iz)
+#   data/security_audit.jsonl / .anchor / arsivler - HMAC denetim zinciri
+#   data/panel_operations.json - idempotency + cooldown durumu
+#
+# YENI MODEL: data/ dizininin TAMAMI yedeklenir, DISLAMALAR ACIKTIR. Boylece
+# yarin eklenecek bir kanit dosyasi KENDILIGINDEN kapsama girer; disarida
+# birakmak ise bilincli ve gozden gecirilebilir bir satir gerektirir.
+# Hata yonu tersine cevrildi: eskiden unutmak = kayip, simdi unutmak = kapsam.
+set -euo pipefail
+
+ENV_DOSYA=/etc/odds-backup.env
+DATA_DIR=${ODDS_DATA_DIR:-/opt/odds_simulator/data}
+APP_ENV=${ODDS_APP_ENV:-/opt/odds_simulator/.env}
+ESCROW=${ODDS_ESCROW_DOSYA:-/etc/odds-backup.escrow}
+DAMGA="$DATA_DIR/backup_state.json"
+# Anlik goruntu SABIT adda: eski surum mktemp ile rastgele ad uretiyordu ve
+# her snapshot DB'yi BASKA yolda tasiyordu - `restic diff`/`ls`/`restore
+# --include` bu yuzden zahmetliydi. Sabit ad dedup'i da netlestirir.
+SNAP_DIR="$DATA_DIR/.yedek-anlik"
+
+# sudo/cron baslangic dizini erisilmez olabilir (orn. sudo altinda /root);
+# GNU find is bitince baslangic dizinine donmek ister ve izin yoksa exit!=0
+# doner - ilk kurulum kosumunda canlida yakalandi (2026-08-10).
+cd "$DATA_DIR"
+
+[ -r "$ENV_DOSYA" ] || { echo "HATA: $ENV_DOSYA yok/okunamiyor" >&2; exit 2; }
+set -a; . "$ENV_DOSYA"; set +a
+command -v restic >/dev/null || { echo "HATA: restic kurulu degil" >&2; exit 2; }
+
+if [ "${1:-}" = "prune" ]; then
+    # BUTUNLUK KONTROLU PRUNE'DAN ONCE (2026-09-01). Iki gerekce:
+    #
+    # (1) Gunluk `restic backup` YALNIZ YAZMA yolunu sinar. Depoyu okuma
+    #     yolunda bozan bir hasar - ozellikle prune'un KENDI repack'inin
+    #     urettigi pack/indeks tutarsizligi - gunluk yedegi dusurmez ve
+    #     yesil gorunmeye devam eder. O hasar bugune kadar ancak ELLE
+    #     restore tatbikatinda gorunurdu; tatbikatin ilan ettigi kadans ise
+    #     "sezon arasi", yani ~9 ay. Aradaki pencere sessizdi.
+    # (2) BOZUK DEPO PRUNE EDILMEZ. prune veri siler; hasarli bir depoda
+    #     calistirmak kurtarilabilir olani da goturebilir. Kontrol DUSERSE
+    #     prune BILEREK ATLANIR (exit 3) - "once zarar verme".
+    #
+    # --read-data-subset=10%: yalniz meta degil GERCEK pack baytlari da
+    # okunur ama her kosumda %10'u (B2 egress maliyeti sinirli kalsin).
+    # Haftalik kadansla ~10 haftada depo bir kez bastan sona okunmus olur;
+    # tam --read-data tek seferde daha pahali ve gereksiz.
+    KONTROL_DAMGA="$DATA_DIR/backup_check.json"
+    SIMDI=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+    if restic check --read-data-subset=10%; then
+        printf '{"last_run_utc": "%s", "durum": "ok"}\n' "$SIMDI" \
+            > "$KONTROL_DAMGA.tmp"
+        mv "$KONTROL_DAMGA.tmp" "$KONTROL_DAMGA"
+    else
+        KOD=$?
+        printf '{"last_run_utc": "%s", "durum": "HATA", "cikis": %d}\n' \
+            "$SIMDI" "$KOD" > "$KONTROL_DAMGA.tmp"
+        mv "$KONTROL_DAMGA.tmp" "$KONTROL_DAMGA"
+        echo "HATA: restic check DUSTU (cikis $KOD) - prune ATLANDI." >&2
+        echo "      Depo hasarli olabilir; prune veri siler ve durumu" >&2
+        echo "      kotulestirebilir. Once 'restic check --read-data' ile" >&2
+        echo "      tam tarama yapin. Damga: $KONTROL_DAMGA" >&2
+        exit 3
+    fi
+    restic forget --keep-daily 7 --keep-weekly 4 --keep-monthly 6 --prune
+    exit 0
+fi
+
+KURU=0
+[ "${1:-}" = "--kuru" ] && KURU=1
+
+# ---- DISLAMALAR ------------------------------------------------------------
+# HEPSI MUTLAK YOL: restic'te goreli desen ("odds_sim.db") agacin HER YERINDE
+# eslesir ve anlik goruntu kopyamizi ($SNAP_DIR/odds_sim.db) da elerdi - yani
+# yedek DB'siz cikardi. Mutlak desen yalniz o tek yolu eler. (Bu tuzak
+# tests/test_yedek_kapsami.py ile kilitli.)
+DISLA=(
+    # Canli DB ASLA duz kopyalanmaz - VACUUM anlik goruntusu kullanilir
+    # (WAL/yarim-transaction riski). Yan dosyalari da disarida.
+    --exclude "$DATA_DIR/odds_sim.db"
+    --exclude "$DATA_DIR/odds_sim.db-wal"
+    --exclude "$DATA_DIR/odds_sim.db-shm"
+    # Elle alinmis nokta-atisi DB kopyalari (~250 MB): restic zaten kendi
+    # gecmisini tutuyor, bunlari tasimak depoyu bes katina cikarir ve ayni
+    # veriyi ikinci kez saklar. Yerelde kalmalari BILINCLI (hizli geri alma).
+    --exclude "$DATA_DIR/odds_sim.db.bak-*"
+    --exclude "$DATA_DIR/odds_sim_yedek_*"
+    # restic'in kendi onbellegi - yedegin icine yedek koymak
+    --exclude "$DATA_DIR/.restic-cache"
+    # Is kilitleri: anlik durum. Geri yuklenirse "baska kosum aktif" yalani
+    # soyler ve rutini bloklar.
+    --exclude "$DATA_DIR/*.kilit"
+)
+# NOT: .env ve TLS ozel anahtari zaten data/ ICINDE DEGILDIR; yedek deposuna
+# sir tasinmaz (OPS-01 karari). Bkz. asagidaki escrow blogu - anahtarin
+# KENDISI degil, PARMAK IZI tasinir.
+
+# ---- HMAC ESCROW DENETIMI --------------------------------------------------
+# Denetim zinciri (security_audit.jsonl) AUDIT_LOG_HMAC_KEY ile muhurlenir ve
+# o anahtar .env'dedir - yani YEDEKTE YOKTUR (bilincli). Sonucu: host
+# kaybinda zinciri geri yuklersin ama DOGRULAYAMAZSIN; anahtar olmadan
+# verify_chain kosulamaz ve defter "dogrulanmamis bayt yigini"na doner.
+# Cozum ANAHTARI YEDEGE KOYMAK DEGIL (sir tasinmaz), sunucu DISINDA escrow
+# etmektir - restic depo parolasiyla ayni yontem: Hakan'in parola yoneticisi.
+# Buradaki kod o insan adimini GORUNUR ve DOGRULANABILIR kilar:
+#   - anahtarin sha256 PARMAK IZI damgaya yazilir (anahtar degil, geri
+#     cevrilemez) - geri yuklemede "elimdeki anahtar bu zincirin mi" sorusu
+#     boylece cevaplanabilir
+#   - zincir VARSA ve escrow kaydi yoksa/uyusmuyorsa YUKSEK SESLE uyarir
+# UYARI YEDEGI DUSURMEZ: escrow eksik diye yedek almamak, korunmasiz zinciri
+# hic yedeklememek demektir - daha kotusu.
+ANAHTAR_IZ=""
+if [ -r "$APP_ENV" ]; then
+    ANAHTAR_IZ=$(
+        AE="$APP_ENV" python3 - <<'PY'
+import hashlib
+import os
+import re
+
+yol = os.environ["AE"]
+try:
+    with open(yol, encoding="utf-8", errors="replace") as f:
+        for satir in f:
+            m = re.match(r"\s*AUDIT_LOG_HMAC_KEY\s*=\s*(.*)", satir)
+            if m:
+                deger = m.group(1).strip().strip("'\"")
+                if deger:
+                    print(hashlib.sha256(deger.encode("utf-8")).hexdigest()[:16])
+                break
+except OSError:
+    pass
+PY
+    )
+fi
+
+ZINCIR_VAR=0
+[ -e "$DATA_DIR/security_audit.jsonl" ] && ZINCIR_VAR=1
+ESCROW_DURUM="yok"
+if [ -n "$ANAHTAR_IZ" ]; then
+    if [ -r "$ESCROW" ] && grep -qF "$ANAHTAR_IZ" "$ESCROW" 2>/dev/null; then
+        ESCROW_DURUM="tamam"
+    elif [ -r "$ESCROW" ]; then
+        ESCROW_DURUM="uyusmuyor"
+    fi
+else
+    ESCROW_DURUM="anahtar-okunamadi"
+fi
+
+if [ "$ZINCIR_VAR" = 1 ] && [ "$ESCROW_DURUM" != "tamam" ]; then
+    echo "UYARI: denetim zinciri (security_audit.jsonl) yedekleniyor ama" >&2
+    echo "  AUDIT_LOG_HMAC_KEY escrow kaydi '$ESCROW_DURUM'. Host kaybinda" >&2
+    echo "  zincir GERI YUKLENIR ama DOGRULANAMAZ. Anahtari sunucu disinda" >&2
+    echo "  (parola yoneticisi) sakla ve parmak izini escrow dosyasina yaz:" >&2
+    echo "    echo '$ANAHTAR_IZ  # AUDIT_LOG_HMAC_KEY' > $ESCROW" >&2
+fi
+
+# ---- ANLIK GORUNTU + YEDEK -------------------------------------------------
+rm -rf "$SNAP_DIR"
+mkdir -p "$SNAP_DIR"
+trap 'rm -rf "$SNAP_DIR"' EXIT
+
+# Canli DB dosyasi ASLA duz kopyalanmaz: VACUUM INTO tutarli anlik goruntu
+# alir (WAL/yarim-transaction riski yok). 30 sn busy timeout - daily/settle
+# yazimina denk gelirse bekler; yine olmadi ise script BASARISIZ cikar ve
+# damga TAZELENMEZ (monitor 48 saatte bagirir; sessiz atlama yok).
+python3 - "$DATA_DIR/odds_sim.db" "$SNAP_DIR/odds_sim.db" <<'PY'
+import sqlite3
+import sys
+
+src, dst = sys.argv[1], sys.argv[2]
+c = sqlite3.connect(src, timeout=30)
+c.execute("VACUUM INTO ?", (dst,))
+c.close()
+PY
+
+if [ "$KURU" = 1 ]; then
+    echo "KURU KOSUM - hicbir sey yazilmiyor. Kapsama girecek dosyalar:"
+    restic backup --dry-run --verbose=2 --tag gunluk "${DISLA[@]}" "$DATA_DIR" \
+        | grep -E "^(new|unchanged|modified)" | sed 's|^|  |'
+    echo "(escrow: $ESCROW_DURUM, anahtar izi: ${ANAHTAR_IZ:-yok})"
+    exit 0
+fi
+
+restic backup --tag gunluk "${DISLA[@]}" "$DATA_DIR"
+
+SNAP=$(restic snapshots --latest 1 --json \
+       | python3 -c 'import json,sys; print(json.load(sys.stdin)[-1]["short_id"])')
+printf '{"last_ok_utc": "%s", "snapshot": "%s", "escrow": "%s", "hmac_iz": "%s"}\n' \
+    "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$SNAP" "$ESCROW_DURUM" "$ANAHTAR_IZ" \
+    > "$DAMGA.tmp"
+mv "$DAMGA.tmp" "$DAMGA"
+echo "YEDEK OK: $SNAP (escrow: $ESCROW_DURUM)"

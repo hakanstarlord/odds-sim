@@ -1,0 +1,27 @@
+.env
+.streamlit/secrets.toml
+data/
+__pycache__/
+*.pyc
+.claude/settings.local.json
+RELEASE
+tmp/
+output/
+# Artefakt uretimi TEMIZ agac ister (build_deploy_artifact._clean_worktree):
+# izlenmeyen kalinti dosyalar dagitimi bloke eder.
+.coverage
+.coverage.*
+b.out
+# lig/takim logolari (~2,6 MB ikili) — depoda tutulmaz, arastirma/*_logo_hazirla.py
+# ile yeniden uretilir. Sunucuya YINE DE gider: deploy_server.bat git'i degil
+# calisma dizinini tar'liyor ve static'i haric tutmuyor.
+#
+# TEK ISTISNA: eslesme.json (takim adi -> arma dosyasi). Metin, ~20 KB ve
+# 79 takimlik elle kurulmus ALIAS emeginin urunu — kadro degisiminde diff'i
+# gorunur olsun, veritabani olmayan klonda da dogru arma bulunsun diye izlenir.
+# Git, dislanan bir dizinin ICINE inmez; bu yuzden "static/" yerine asagidaki
+# dort satirlik sira gerekir (once dizini geri al, sonra icerigini dis).
+static/*
+!static/takimlar/
+static/takimlar/*
+!static/takimlar/eslesme.json

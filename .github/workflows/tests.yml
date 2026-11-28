@@ -1,0 +1,87 @@
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  quality-and-security:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      # v7.0.1 and v7.0.0 tags resolved from the official action repositories;
+      # full SHAs prevent a mutable tag from changing executed CI code.
+      # 2026-08-18: checkout v4 / setup-python v5.6.0 hedefi node20'ydi ve
+      # GitHub onlari ZORLA node24'te kosuyordu ("Node.js 20 is deprecated"
+      # annotation'i). Fallback kalkinca CI kirilirdi; ucunun de action.yml'i
+      # pinlenen SHA'da `using: node24` diyor (olculdu).
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            requirements.lock
+            requirements-ci.lock
+      # Node YALNIZ build aracidir: uretim sunucusunda kurulu degildir ve
+      # kosmaz (ADR-001). Surum pinlenir ki build makinesi de deterministik
+      # olsun; kurulum `npm ci` ile package-lock'tan yapilir.
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: "22.20.0"
+          cache: npm
+          cache-dependency-path: webui/package-lock.json
+      - name: Install hash-locked runtime
+        run: python -m pip install -r requirements.lock
+      - name: Install hash-locked CI tools
+        run: python -m pip install -r requirements-ci.lock
+      - name: Install webui dependencies
+        run: npm ci --prefix webui
+      # BAGIMSIZ KAPILAR BIRBIRINI GIZLEMEZ (5. bagimsiz inceleme, H4/EK-9).
+      # Olculdu: mypy 2026-08-13'te (222914f) kirildi ve o gunden beri
+      # "Static checks" adimi dustugu icin secret_scan + UC OSV taramasi +
+      # webui build + pytest HIC KOSMADI — yani tip gurultusu, tedarik
+      # zinciri ve sizinti kapilarini sessizce kapatiyordu. Adimlar zaten
+      # ayriydi; eksik olan, birinin dusmesinin otekileri ATLATMAMASIYDI.
+      # `!cancelled()`: is basarisiz olsa da kapilar kosar (job yine
+      # KIRMIZI doner — gevsetme degil, GORUNURLUK).
+      - name: Static checks
+        run: |
+          ruff check .
+          mypy
+      - name: Secret gate
+        if: ${{ !cancelled() }}
+        run: python scripts/secret_scan.py
+      - name: Dependency advisory gate
+        if: ${{ !cancelled() }}
+        # 3. tur bulgusu: yalniz runtime kilidi taraniyordu — CI araclari da
+        # tedarik zinciridir, iki kilit birlikte kapidadir. ADR-001 ile
+        # UCUNCU kilit: webui npm zinciri (build-time, ama yine zincir).
+        run: |
+          python scripts/osv_scan.py requirements.lock
+          python scripts/osv_scan.py requirements-ci.lock
+          python scripts/osv_scan_npm.py webui/package-lock.json
+      - name: Webui build gate
+        # tsc --noEmit + vite build: tip hatasi ya da bozuk SPA dagitima
+        # gidemez (uretime giden sey bu build'in ciktisidir)
+        if: ${{ !cancelled() }}
+        run: npm run build --prefix webui
+      - name: Webui unit tests
+        # M4 (5. bagimsiz inceleme §4 madde 7): SPA'da sifir test kosucusu
+        # vardi ve bedeli olculuydu — bes regresyon YALNIZ tarayicida
+        # bulunmustu. Kapsam DAR: saf moduller (tarih.ts / yonlendirme.ts /
+        # fmt.ts). Bilesen/DOM testleri ayri karar; bu turun H5/H6/H7
+        # sinifindaki mantik zaten bu uc modulde.
+        if: ${{ !cancelled() }}
+        run: npm test --prefix webui
+      - name: Tests
+        if: ${{ !cancelled() }}
+        env:
+          INGEST_SNAPSHOTS: "0"
+        run: pytest tests -q

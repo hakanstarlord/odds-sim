@@ -1,0 +1,1745 @@
+/* ============================================================
+   Panel v2 — "Deep Tech Betting System"
+   Renk/tipografi tokenlari assets/panel.css ile AYNI (tek kaynak
+   DESIGN.md v1.0). Streamlit ic-DOM kancalari yok: butun secililer
+   kendi sinifimiz — ADR-001'in kirilganlik sinifini olduren tarafi.
+   ============================================================ */
+:root {
+  --bg: #0b0e11;
+  --sidebar: #0a0d10;
+  --surface-low: #11161b;
+  --surface: #15191e;
+  --surface-high: #1d232a;
+  --border: #2b3336;
+  --border-strong: #3b494b;
+  --text: #eaeff3;
+  --text-secondary: #b9cacb;
+  --text-muted: #849495;
+  /* `--text-primary` DESIGN.md'de YOK; token adi `--text`tir. Ama v2'nin
+     alti kurali (eski yan-v1 hover [2026-09-02'de silindi], mini-btn,
+     marka-ad, yan-input, form-satir
+     input, mac-kart b) onu kullaniyordu ve TANIMSIZ oldugu icin renk
+     sessizce dusuyordu — `color: var(--tanimsiz)` gecersiz atamadir,
+     eleman miras rengiyle kalir. Olculdu (2026-08-12 sinif taramasi).
+     Takma ad birakiliyor: cagri yerlerini tek tek degistirmek yerine
+     tek dogru kaynaga baglanir. */
+  --text-primary: #eaeff3;
+  --primary: #00f0ff;
+  --primary-soft: rgba(0, 240, 255, 0.1);
+  --primary-border: rgba(0, 240, 255, 0.55);
+  --positive: #00e676;
+  --positive-soft: rgba(0, 230, 118, 0.1);
+  --warning: #ffb000;
+  --warning-soft: rgba(255, 176, 0, 0.11);
+  --negative: #ff3d00;
+  --negative-soft: rgba(255, 61, 0, 0.1);
+  --font-ui: "Inter", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  /* §3.6 kose olcegi — tek kaynak; sayfalar bunlari kullanir */
+  --r-kontrol: 6px;
+  --r-kart: 12px;
+  --r-panel: 14px;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-ui);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.mono { font-family: var(--font-mono); }
+.muted { color: var(--text-muted); }
+.nowrap { white-space: nowrap; }
+
+/* §3.5 sayfa ic kenari: masaustunde yatay 28-32px, dikey 20-28px
+   (frontmatter pagePaddingDesktop "24px 32px 28px"). Onceki deger
+   16px/20px idi — referans dusuklugu her sayfada "dar/sikisik" okutuyordu. */
+.sayfa { margin: 0 auto; padding: 24px 32px 40px; }
+
+/* §6: sayfa basligi 28-32px Inter Bold, aciklama 14px muted.
+   Onceki 22px, DESIGN'in en dusuk degerinin de altindaydi ve h2 (15px)
+   ile arasindaki hiyerarsi farki kayboluyordu. */
+h1 { font-size: 30px; font-weight: 700; letter-spacing: -0.025em;
+     line-height: 1.15; margin: 0; }
+h2 { font-size: 15px; letter-spacing: -0.01em; margin: 0; }
+.alt-baslik { color: var(--text-muted); font-size: 14px; line-height: 1.45;
+              max-width: 82ch; margin: 7px 0 0; }
+.gorunmez {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap;
+}
+
+/* ---------- ust cubuk / marka ---------- */
+.ust {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 10px 0; border-bottom: 1px solid var(--border);
+}
+.marka { font-family: var(--font-mono); font-weight: 600; font-size: 15px; }
+.marka span { color: var(--primary); }
+.marka em {
+  font-style: normal; font-size: 11px; color: var(--text-muted);
+  margin-left: 8px; letter-spacing: 0.04em;
+}
+.ust-sag { display: flex; align-items: center; gap: 12px; font-size: 12px; }
+
+/* ---------- dugme / cip ---------- */
+.btn {
+  background: var(--surface-high); color: var(--text);
+  border: 1px solid var(--border-strong); border-radius: 8px;
+  padding: 7px 14px; font: inherit; cursor: pointer; text-decoration: none;
+}
+.btn:hover { border-color: var(--primary-border); }
+.btn-birincil {
+  background: var(--primary-soft); border-color: var(--primary-border);
+  color: var(--primary); font-weight: 600; display: inline-block;
+}
+.cip {
+  background: var(--surface); border: 1px solid var(--border);
+  color: var(--text-secondary); border-radius: 999px; padding: 5px 13px;
+  font: inherit; font-size: 12.5px; cursor: pointer;
+}
+.cip.secili {
+  background: var(--primary-soft); border-color: var(--primary-border);
+  color: var(--primary); font-weight: 600;
+}
+.cip.pasif { cursor: default; font-family: var(--font-mono); font-size: 11.5px; }
+.lig-secici { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; }
+
+/* ---------- kart ---------- */
+.kart {
+  background: var(--surface-low); border: 1px solid var(--border);
+  border-radius: 12px; padding: 14px 16px; margin-bottom: 16px;
+}
+.kart-baslik {
+  display: flex; justify-content: space-between; align-items: center;
+  margin-bottom: 10px; gap: 10px; flex-wrap: wrap;
+}
+/* §8.6: "metodoloji notu 11-12px muted" — panel ici aciklama */
+.not { color: var(--text-muted); font-size: 11px; line-height: 1.5; margin-top: 10px; }
+
+/* ---------- bant (§9.3 stale / §9.5 error / baglam bildirimi) ---------- */
+.bant {
+  display: flex; align-items: flex-start; gap: 11px;
+  border-radius: 10px; padding: 13px 16px; margin: 4px 0 12px;
+  font-size: 12.5px; line-height: 1.5;
+}
+.bant-ikon { flex: 0 0 auto; display: flex; margin-top: 1px; }
+.bant-uyari {
+  color: var(--warning); background: var(--warning-soft);
+  border: 1px solid rgba(255, 176, 0, .3);
+}
+.bant-uyari b { color: var(--warning); }
+/* Baglam bildirimi UYARI DEGILDIR: turuncu "bir sey ters gitti" okutur */
+.bant-bilgi {
+  color: var(--text-secondary); background: var(--primary-soft);
+  border: 1px solid rgba(0, 240, 255, .28);
+}
+.bant-bilgi b { color: var(--primary); }
+.bant-ok {
+  color: var(--positive); background: var(--positive-soft);
+  border: 1px solid rgba(0, 230, 118, .32);
+}
+.bant-hata {
+  color: var(--negative); background: var(--negative-soft);
+  border: 1px solid rgba(255, 61, 0, .35);
+}
+
+/* ---------- bos durum (§9.2) ---------- */
+/* "Buyuk dekoratif illustrasyon yerine kompakt, marka uyumlu ikon" —
+   onceki hali ikonsuz duz metindi ve neden bos oldugu vurgusuzdu. */
+.bos {
+  text-align: center; padding: 30px 20px; color: var(--text-muted);
+  border: 1px dashed var(--border); border-radius: var(--r-kart);
+  background: var(--surface-low);
+}
+.bos-ikon { color: var(--border-strong); margin-bottom: 10px; display: inline-flex; }
+.bos-baslik {
+  color: var(--text-secondary); font-size: 14px; font-weight: 600;
+  margin-bottom: 6px;
+}
+.bos-detay { font-size: 12.5px; line-height: 1.5; max-width: 62ch; margin: 0 auto; }
+
+/* ---------- yukleniyor (§9.1: nihai bilesenin boyutunu koruyan iskelet) ---- */
+.iskelet {
+  border-radius: var(--r-kart); border: 1px solid var(--border);
+  background: linear-gradient(100deg, var(--surface-low) 30%,
+              var(--surface) 50%, var(--surface-low) 70%);
+  background-size: 220% 100%; animation: iskelet-akis 1.4s ease-in-out infinite;
+}
+@keyframes iskelet-akis {
+  0% { background-position: 100% 0; }
+  100% { background-position: -100% 0; }
+}
+/* §10: "Hareketler prefers-reduced-motion ayarina uyar" */
+@media (prefers-reduced-motion: reduce) {
+  .iskelet { animation: none; }
+  * { transition-duration: .01ms !important; }
+}
+
+/* ---------- durum cipleri (§7.5) ---------- */
+/* `.cip` (§7.4 filtre kontrolu) ile AYRI: bu bir DURUM bildirimidir,
+   tiklanmaz ve pointer imleci almaz. */
+.durum-cip {
+  display: inline-flex; align-items: center; gap: 7px; white-space: nowrap;
+  font-size: 12px; font-weight: 600; padding: 6px 12px;
+  border-radius: var(--r-kontrol); border: 1px solid; line-height: 1;
+}
+.dc-nokta { width: 7px; height: 7px; border-radius: 50%; background: currentColor; flex: 0 0 auto; }
+.dc-kucuk { font-size: 10.5px; padding: 3px 8px; border-radius: 5px; }
+.dc-ok { color: var(--positive); border-color: rgba(0, 230, 118, .35); background: var(--positive-soft); }
+.dc-info { color: var(--primary); border-color: rgba(0, 240, 255, .35); background: var(--primary-soft); }
+.dc-warn { color: var(--warning); border-color: rgba(255, 176, 0, .38); background: var(--warning-soft); }
+.dc-bad { color: var(--negative); border-color: rgba(255, 61, 0, .38); background: var(--negative-soft); }
+.dc-muted { color: var(--text-muted); border-color: var(--border); background: rgba(255, 255, 255, .02); }
+
+/* ---------- giris ---------- */
+.orta { min-height: 100dvh; display: grid; place-items: center; padding: 20px; }
+.giris-kart {
+  background: var(--surface-low); border: 1px solid var(--border);
+  border-radius: 14px; padding: 28px 32px; text-align: center; max-width: 380px;
+}
+.giris-kart.uyari { color: var(--warning); border-color: var(--warning); }
+.giris-kart p { color: var(--text-secondary); margin: 14px 0 18px; }
+
+/* ---------- tablo (DESIGN.md §7.6) ---------- */
+.tablo-sar { overflow-x: auto; margin: 0 -2px; }
+table { border-collapse: collapse; width: 100%; font-size: 12.5px; }
+/* Header: surface-high zemin, 10-11px mono UPPERCASE, muted. Onceki hali
+   zeminsiz 11,5px Inter idi — tablo "govdeye yapisik" gorunuyordu. */
+thead th {
+  background: var(--surface-high); color: var(--text-muted);
+  font-family: var(--font-mono); font-size: 10px; font-weight: 700;
+  letter-spacing: .08em; text-transform: uppercase; text-align: left;
+  padding: 11px 12px; border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+/* Satir 42-48px: 12px dikey dolgu + 1.35 satir yuksekligi bu bandi verir
+   (olculdu ~44px). Onceki 7px dolgu ~30px satir uretiyordu — §7.6'nin
+   altinda ve yogun tablolarda okumayi zorlastiriyordu. */
+tbody td {
+  padding: 12px; color: var(--text-secondary); vertical-align: middle;
+  border-bottom: 1px solid rgba(43, 51, 54, 0.55);
+}
+tbody tr:last-child td { border-bottom: 0; }
+/* Zebra: §7.6 "en fazla %2-3 parlaklik farki" */
+tbody tr:nth-child(even) td { background: rgba(255, 255, 255, 0.012); }
+tbody tr:hover td { background: rgba(255, 255, 255, 0.022); }
+/* Secili satir: 1px cyan sinir + yumusak cyan ic zemin (§7.6). Tablo
+   hucrelerinde gercek `border` satiri kaydirir; inset box-shadow kaydirmaz. */
+tbody tr.secili td {
+  background: rgba(0, 240, 255, 0.055);
+  box-shadow: inset 0 1px 0 var(--primary-border),
+              inset 0 -1px 0 var(--primary-border);
+}
+tbody tr.secili td:first-child {
+  box-shadow: inset 3px 0 0 var(--primary), inset 0 1px 0 var(--primary-border),
+              inset 0 -1px 0 var(--primary-border);
+}
+tbody tr.secili td:last-child {
+  box-shadow: inset -1px 0 0 var(--primary-border),
+              inset 0 1px 0 var(--primary-border),
+              inset 0 -1px 0 var(--primary-border);
+}
+/* Imlec YALNIZ gercekten tiklanabilir tabloda (Tahminler/Deger satir
+   secimi). Eskiden butun `tbody tr` pointer idi ve Veri kapsami gibi
+   salt-gosterge tablolar tiklanabilir gorunuyordu — §9.6'nin tersi. */
+tbody tr.tiklanir { cursor: pointer; }
+/* §7.6: "Sayisal kolonlar saga hizali". `.sag` CSS'te HIC TANIMLI DEGILDI
+   (2026-08-12 sinif taramasi): Ozet/Deger tablolarindaki her sayi sola
+   yaslidiydi ve kolonlar hizasiz okunuyordu. */
+th.sag, td.sag { text-align: right; }
+td.sag, td.mono, td .mono { font-family: var(--font-mono); }
+/* §7.6 "Oran ve kritik yuzdeler mono" + §3.2 cyan = ana seri/fiyat */
+.odds { font-family: var(--font-mono); font-weight: 700; color: var(--primary); }
+.uyari-isaret { color: var(--warning); margin-left: 6px; cursor: help; }
+/* Market bazli uyari (2026-09-06): isaret HUCRENIN icinde, pbar'in solunda —
+   mac hucresindeki eski satir-duzeyi isaret kalkti. */
+.pbar-uyari { display: flex; align-items: center; gap: 4px; }
+.pbar-uyari .uyari-isaret { margin-left: 0; display: inline-flex; flex: 0 0 auto; }
+.pbar-uyari .pbar { flex: 1 1 auto; }
+/* Tablo alti "Tumunu Goruntule ›" (v1 paritesi) */
+.tablo-daha {
+  display: block; text-align: center; padding: 13px 0 3px;
+  font-size: 12.5px; font-weight: 600; color: var(--primary);
+  text-decoration: none;
+}
+.tablo-daha:hover { color: #7ef6ff; }
+.tablo-daha .ok { display: inline-block; margin-left: 5px; }
+/* Tablo footer'i: satir sayisi / toplam sonuc (§7.6 son maddesi) */
+.tablo-ozet {
+  display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  color: var(--text-muted); font-size: 11.5px; padding: 10px 2px 0;
+}
+
+/* §7.7 ilerleme cubugu: 4-8px yukseklik, koyu track, cyan dolgu, yuzde
+   metni barin ICINE SIKISTIRILMAZ (onceki hali 18px yuksekliginde bir
+   kutuydu ve deger barin icine basiliyordu). */
+.pbar { display: flex; align-items: center; gap: 9px; min-width: 92px; }
+.pbar-yol {
+  flex: 1 1 auto; min-width: 44px; height: 5px; border-radius: 999px;
+  background: #0e1316; overflow: hidden;
+}
+.pbar-dolgu { display: block; height: 100%; background: var(--primary); border-radius: 999px; }
+.pbar-dolgu.ok { background: var(--positive); }
+.pbar-deger {
+  font-family: var(--font-mono); font-size: 11.5px; color: var(--text);
+  min-width: 33px; text-align: right;
+}
+
+/* ---------- mac detayi ---------- */
+.detay-alt {
+  color: var(--text-secondary); font-size: 13px; margin: 2px 0 14px;
+}
+.detay-izgara {
+  display: grid; grid-template-columns: minmax(300px, 4.4fr) 2fr 3.4fr;
+  gap: 22px;
+}
+/* Izgara ogeleri varsayilan `min-width: auto` tasir, yani bir kart
+   ICERIGININ min-content'inden dar OLAMAZ ve 1fr'lik kolon tasar. 375px'te
+   olculdu (2026-08-12): tek kolona dusen izgarada kartlar 373px kaliyor ve
+   sayfa 10px yatay kayiyordu. min-width: 0 ile kart daralir, genis icerik
+   (tablo/SVG) KENDI `.tablo-sar` / `.grafik-sar` kabinde kayar — gövde
+   yatay kaymaz. */
+.detay-izgara > * { min-width: 0; }
+.mini-baslik {
+  color: var(--text-muted); font-size: 11.5px; font-weight: 600;
+  letter-spacing: 0.04em; text-transform: uppercase; margin: 14px 0 6px;
+}
+.mini-baslik:first-child { margin-top: 0; }
+
+.matris {
+  display: grid; grid-template-columns: repeat(var(--n), 1fr); gap: 3px;
+}
+.m-kose { }
+.m-baslik {
+  display: grid; place-items: center; color: var(--text-muted);
+  font-family: var(--font-mono); font-size: 11px;
+}
+.m-hucre {
+  aspect-ratio: 1; display: grid; place-items: center; border-radius: 4px;
+  font-size: 11px; font-weight: 600; min-width: 30px;
+}
+.matris-aciklama { font-size: 11px; margin-top: 8px; }
+
+.altpanel {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 10px; padding: 8px 12px;
+}
+.skor-satir {
+  display: flex; align-items: center; gap: 10px; padding: 5px 0;
+  border-bottom: 1px solid var(--border); font-size: 13px;
+}
+.skor-satir:last-child { border-bottom: 0; }
+.skor-satir .sira { color: var(--text-muted); width: 14px; }
+.skor-satir .skor { flex: 1; }
+.skor-satir .deger { color: var(--primary); }
+
+.uclu { display: flex; gap: 8px; }
+.uclu-hucre {
+  flex: 1; background: var(--surface); border: 1px solid var(--border);
+  border-radius: 8px; padding: 8px 6px; display: grid; gap: 2px;
+  place-items: center;
+}
+.uclu-hucre .etiket { color: var(--text-muted); font-size: 11px; }
+.uclu-hucre .deger { font-size: 15px; }
+.uclu-hucre .deger.one { color: var(--primary); font-weight: 600; }
+.uclu.kucuk .uclu-hucre .deger { font-size: 13px; }
+
+.ikili { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 14px; }
+.d-satir {
+  display: flex; justify-content: space-between; gap: 10px; padding: 4px 0;
+  border-bottom: 1px solid var(--border); font-size: 12.5px;
+}
+.d-satir .etiket { color: var(--text-secondary); }
+
+/* ---------- kucuk ekran (DESIGN.md mobil eki cekirdegi: tek kolon) ------- */
+@media (max-width: 900px) {
+  .detay-izgara { grid-template-columns: 1fr; gap: 16px; }
+  .sayfa { padding: 12px 12px 40px; }
+}
+
+/* Dokunma hedefi >= 44px (mobil denetim 2026-08-10, A2 maddesi — v1'de
+   duzeltilmisti, v2 ayni tabani alir). Olculdu: cip 30px, satir 34px,
+   dugme 33px idi. Gorsel yukseklik degil DOKUNULABILIR alan buyutulur. */
+@media (pointer: coarse), (max-width: 640px) {
+  .cip { min-height: 44px; padding: 11px 15px; }
+  .btn { min-height: 44px; padding: 12px 16px; }
+  tbody td { padding: 14px 10px; }
+}
+
+/* ============================================================
+   UYGULAMA ISKELETI — DESIGN.md §4.1 (sidebar 240px + akiskan main)
+   ve §5 (sidebar anatomisi). Cok sayfali gezinme buradan baslar;
+   tek sayfali donemde .sayfa tek basina yetiyordu.
+   ============================================================ */
+.kabuk { display: flex; min-height: 100vh; }
+
+.yan {
+  width: 240px; flex: 0 0 240px; background: var(--sidebar);
+  border-right: 1px solid var(--border); display: flex; flex-direction: column;
+  padding: 12px; position: sticky; top: 0; height: 100vh;
+  overflow-y: auto;
+}
+.yan-marka { padding: 4px 8px 8px; }
+
+/* ---------- kenar cubugu drawer (§4.2 ikinci secenek) ----------
+   72px ikon rail OLCULEREK REDDEDILDI (v1: assets/panel.css:1249-1258) —
+   kasa degeri kirpiliyor ve §13'un sabit istedigi sorumluluk notu tasiyor.
+   Drawer'da hicbir sey KIRPILMAZ; kapali durumda tutamak gorunur kalir. */
+.yan-daralt {
+  margin-left: auto; width: 28px; height: 28px; flex: 0 0 auto;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: transparent; border: 1px solid var(--border);
+  border-radius: var(--r-kontrol); color: var(--text-muted); cursor: pointer;
+}
+.yan-daralt:hover { border-color: var(--primary-border); color: var(--primary); }
+.yan-daralt:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.yan-gizli { display: none; }
+.yan-ac {
+  position: fixed; left: 12px; top: 12px; z-index: 30;
+  /* §10 minimum dokunma hedefi 44x44 (ilk olcumde 40x40 idi) */
+  width: 44px; height: 44px; display: inline-flex; align-items: center;
+  justify-content: center; background: var(--surface); cursor: pointer;
+  border: 1px solid var(--border); border-radius: var(--r-kontrol);
+  color: var(--text-secondary);
+}
+.yan-ac:hover { border-color: var(--primary-border); color: var(--primary); }
+.yan-ac:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+/* Kenar cubugu kapaliyken sayfa basligi tutamagin altina girmesin */
+.yan-gizli + .icerik .sayfa { padding-left: 64px; }
+
+/* ---------- kullanici blogu (kenar cubugu footer'i) ----------
+   Ust cizgi BURAYA GERI GELDI (2026-08-14): bir donem `.yan-sorumluluk`
+   hemen ustte kendi border-top'unu ciziyordu ve ikisi 34px arayla IKI
+   ayirici olusturuyordu, o yuzden buradaki kaldirilmisti. Sorumlu
+   kullanim notu Hakan kararyla tamamen kalkinca (bkz. App.tsx) footer
+   ayiricisiz kaldi — §4.1 "kendi footer alani" der, sinir gorunmeli. */
+.yan-kullanici {
+  margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border);
+}
+.yan-kim { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.yan-eposta {
+  font-family: var(--font-mono); font-size: 11px; color: var(--text-secondary);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.yan-rol {
+  font-family: var(--font-mono); font-size: 10px; letter-spacing: .08em;
+  text-transform: uppercase; color: var(--text-muted);
+}
+/* Footer'da IKI kontrol yan yana ("Oturumu kapat" + "v1 paneli"): esit
+   paya BOLUNMEZ, dogal genisliklerini alirlar — esit pay "Oturumu kapat"i
+   iki satira kiriyordu (240px kenar cubugunda kolon basina 74px ic genislik
+   kaliyor, etiket 84px). Sigmazsa `.yan-btn-sira` sarar. */
+.yan-kullanici .yan-btn-sira { margin-top: 0; }
+.yan-kullanici .yan-mini-btn { flex: 0 1 auto; }
+
+.nav { display: flex; flex-direction: column; gap: 1px; }
+/* §5.2: min 44px, pasif gri, aktif 3px cyan sol cizgi + primary-soft zemin */
+.nav-oge {
+  display: flex; align-items: center; gap: 10px; min-height: 44px;
+  padding: 0 12px; border-radius: 8px; border: 0; background: transparent;
+  color: var(--text-muted); font: inherit; font-weight: 500; cursor: pointer;
+  text-align: left; border-left: 3px solid transparent;
+}
+.nav-oge:hover { background: rgba(255, 255, 255, 0.025); color: var(--text-secondary); }
+.nav-oge.aktif {
+  background: var(--primary-soft); color: var(--primary);
+  border-left-color: var(--primary);
+}
+/* §5.2 son madde: "Sag durum noktasi: 7-8px cyan ve kontrollu glow"
+   (§11: glow sabit ve dusuk yogunlukta). Aktif ogenin sagi bostu. */
+.nav-oge { position: relative; }
+.nav-oge.aktif::after {
+  content: ""; position: absolute; right: 14px; top: 50%;
+  width: 7px; height: 7px; margin-top: -3.5px; border-radius: 50%;
+  background: var(--primary); box-shadow: 0 0 10px rgba(0, 240, 255, .5);
+}
+.nav-oge:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+.nav-ikon { width: 20px; text-align: center; font-size: 15px; }
+
+.yan-bosluk { flex: 1 1 auto; }
+.yan-not { font-size: 11px; color: var(--text-muted); margin-top: 12px; line-height: 1.4; }
+
+/* ---------- kenar cubugu durum paneli (§5.1 anatomi 4-6) ----------
+   TEK kart, icinde 1px divider'la ayrilmis satirlar (§7.1 "panel ici
+   bolumler 1px koyu divider ile ayrilir"). Onceki hal UC ayri cerceveli
+   blok + iki ust-cizgiydi ve her deger etiketinin ALTINDA duruyordu:
+   ayni bilgi 234px yer kapliyordu, simdi ~130px. §5.3 korunur — kart ana
+   yuzeyden bir ton yuksek, para/adet mono, kasa cuzdan / kupon fis
+   ikonlu.
+
+   IZGARA: [ikon] [ad (esner)] [deger] [eylem]. Ad `minmax(0,1fr)` ile
+   ESNEYEN kolondur, deger `auto` — yani dar kalinca KISALAN ad olur,
+   sayi ASLA kirpilmaz. Bu, 72px rail'in olcumle reddedilme sebebinin
+   ("10.000" yerine "100" gosteriyordu) satir duzeyindeki karsiligi. */
+.yan-durum {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 10px; margin-top: 12px;
+}
+.yan-satir {
+  display: grid; grid-template-columns: 15px minmax(0, 1fr) auto;
+  align-items: center; column-gap: 8px;
+  width: 100%; box-sizing: border-box; padding: 7px 11px;
+  background: transparent; border: 0; border-top: 1px solid var(--border);
+  color: var(--text-secondary); font: inherit; text-align: left;
+}
+.yan-durum > :first-child { border-top: 0; }
+.yan-satir-ikon { display: flex; color: var(--text-muted); }
+.yan-satir-ad {
+  font-size: 11px; color: var(--text-muted);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.yan-satir-deger {
+  font-family: var(--font-mono); font-size: 14px; font-weight: 600;
+  color: var(--text-primary); white-space: nowrap;
+}
+/* KASA SATIRI = panelin ANA metrigi (§7.2 "mikro etiket / ana deger").
+   Diger iki satir olcu, bu KARAR degiskeni: bahis tutari = Kelly/8 payi x
+   kasa. Bir donem oteki satirlarla ayni kalipta (etiket solda, 14px deger
+   sagda) duruyordu ve "Değiştir" degerin dibine 8px'e sikismisti; artik
+   etiket + eylem ust satirda, sayi kendi satirinda 20px. */
+.yan-kasa { row-gap: 1px; }
+.yan-kasa-ad {
+  font-family: var(--font-mono); font-size: 10.5px; letter-spacing: .07em;
+  text-transform: uppercase; color: var(--text-muted);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.yan-kasa-deger {
+  grid-column: 2 / -1; font-family: var(--font-mono); font-size: 20px;
+  font-weight: 600; line-height: 1.15; color: var(--text-primary);
+}
+/* Ikinci (ve ucuncu) satir: ikon kolonunu atlar, geri kalanin tamamini
+   kaplar. `justify-self: start` SART — grid ogesi varsayilan olarak
+   kolonu GERER ve icindeki durum cipi 168px'e yayilirdi (cip icerigi
+   kadar olmali, §7.5). */
+.yan-satir-alt {
+  grid-column: 2 / -1; margin-top: 3px; justify-self: start;
+  font-family: var(--font-mono); font-size: 10.5px; color: var(--text-muted);
+}
+/* Tazelik cipi kendi satirinda: metin sigmadigi icin cip KISA bicimi
+   tasir, tam hali `title`da. */
+.yan-satir-alt .durum-cip { font-family: var(--font-ui); margin-top: 1px; }
+/* Damga bir OLCU degil bir ZAMAN: kasa/kupon sayisi kadar vurgulanmaz */
+.yan-satir-meta .yan-satir-deger {
+  font-size: 11px; font-weight: 500; color: var(--text-secondary);
+}
+/* Bu satirin etiketi SARAR, kirpilmaz. En uzun etiket ("Son oran çekimi",
+   83px) genis gorunumde tek satira sigiyor; AMA kisa gorunumde kenar
+   cubugu kendi kaydirma cubugunu cikarinca ic genislik 15px daraliyor ve
+   etiket "Son oran çekim…" oluyordu (720px'te olculdu). Sarma kusur
+   degil, kirpma kusurdur — deger yine hicbir kosulda kirpilmaz. */
+.yan-satir-meta .yan-satir-ad { white-space: normal; line-height: 1.25; }
+.yan-satir-eylem { font-size: 11px; color: var(--text-muted); }
+/* Uc kolon HERKESE yeter: [ikon][ad esner][deger YA DA eylem]. Bir donem
+   eylemli satira DORDUNCU kolon veriliyordu (deger + eylem yan yanaydi);
+   kasa kendi satirina cikinca gerek kalmadi. Kolon fazlaligi bedava
+   degildi: bos track'in gap'i yine ciziliyor ve olcumde "Son oran çekimi"
+   etiketine 84 yerine 76px kaliyordu — etiket kirpiliyordu (83px ister). */
+.yan-satir-btn { cursor: pointer; }
+.yan-satir-btn:hover { background: rgba(255, 255, 255, 0.025); }
+.yan-satir-btn:hover .yan-satir-eylem { color: var(--primary); }
+.yan-satir-btn:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+/* Duzenleme satirin YERINDE acilir (panel disina taşan bir form degil) */
+.yan-satir-form { padding: 7px 11px; border-top: 1px solid var(--border); }
+.yan-form-ad { display: block; font-size: 11px; color: var(--text-muted); }
+.yan-satir-form .yan-not { margin-top: 6px; }
+.yan-iskelet { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+.yan-hata {
+  margin-top: 12px; padding: 10px 11px; font-size: 11.5px; line-height: 1.45;
+  color: var(--negative); background: var(--negative-soft);
+  border: 1px solid rgba(255, 61, 0, .35); border-radius: var(--r-kontrol);
+}
+.yan-hata .yan-mini-btn { color: var(--negative); border-color: rgba(255, 61, 0, .45); }
+
+.icerik { flex: 1 1 auto; min-width: 0; }
+/* §4.1: "Icerik genisligi yapay olarak daraltilmaz; veri sayfalari akiskan
+   alani kullanir" (frontmatter contentMax: "none; fluid"). Onceki 1320px
+   tavan 1536/1672 referans viewport'unda saga bos serit birakiyordu. */
+.icerik .sayfa { max-width: none; }
+
+/* §7.2 KPI karti: ikon / mikro etiket / ana deger / (progress, sparkline,
+   alt aciklama). Ayni satirda yukseklik ESIT (izgara stretch) — kartlar
+   farkli alt metin uzunluklarinda bile hizali kalir. */
+.kpi-izgara {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(186px, 1fr));
+  gap: 16px; align-items: stretch; margin: 2px 0 20px;
+}
+.kpi {
+  display: flex; align-items: flex-start; gap: 14px; min-width: 0;
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--r-kart); padding: 17px 18px 15px;
+}
+/* §12: KPI ikonu 28-36px. §7.2: "veri degerinden daha baskin olmaz" —
+   bu yuzden ikonun KENDISI 19px, tasiyici karo 34px ve rengi muted. */
+.kpi-ikon {
+  flex: 0 0 auto; width: 34px; height: 34px; border-radius: 9px;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--surface-high); color: var(--text-secondary);
+}
+.kpi-govde { flex: 1 1 auto; min-width: 0; }
+/* §3.3 mikro etiket: mono, 10-11px, 600+, buyuk harf, 0.06-0.10em */
+.kpi-etiket {
+  font-family: var(--font-mono); font-size: 10px; font-weight: 700;
+  letter-spacing: .1em; text-transform: uppercase; color: var(--text-muted);
+  margin-bottom: 7px;
+}
+/* §7.2 ana deger 26-32px mono bold (onceki 24px, bandin altindaydi) */
+.kpi-deger {
+  font-family: var(--font-mono); font-size: 27px; font-weight: 700;
+  color: var(--text); line-height: 1.05; letter-spacing: -.04em;
+  overflow-wrap: anywhere;
+}
+.kpi-alt { font-size: 11px; color: var(--text-muted); margin-top: 8px; line-height: 1.45; }
+/* Vurgu KART duzeyinde secilir: deger + ikon + kenarlik birlikte doner ki
+   renk tek basina anlam tasimasin (§3.2 son cumlesi). */
+.kpi-pozitif .kpi-deger { color: var(--positive); }
+.kpi-pozitif .kpi-ikon { color: var(--positive); background: var(--positive-soft); }
+.kpi-pozitif { border-color: rgba(0, 230, 118, .35); }
+.kpi-negatif .kpi-deger { color: var(--negative); }
+.kpi-negatif .kpi-ikon { color: var(--negative); background: var(--negative-soft); }
+.kpi-uyari .kpi-deger { color: var(--warning); }
+.kpi-uyari .kpi-ikon { color: var(--warning); background: var(--warning-soft); }
+
+/* §4.2: 1024px altinda sidebar ust bara doner (drawer yerine basit ve
+   dokunma-dostu ust serit — mobil ekte "hicbir metrik gizlenmez" sarti) */
+/* §4.2 dar ekran (<=1023px): DRAWER.
+   Once yatay ust serit denendi ve OLCULEREK reddedildi: tum bilgi
+   (kasa, acik kupon, tazelik, sorumluluk notu §13 geregi) gizlenmeden
+   sigsin diye serit 375px'te 381px yuksekliğe cikiyordu — ekranin
+   yarisi. §4.2 zaten bu araliklar icin "Drawer" (768-1023) ve "Ust bar
+   + drawer" (<768) diyor; drawer'da hicbir sey gizlenmez, bir dokunus
+   uzaga gider. Kenar cubugu ICERIGI ayni kalir, yalnizca konumlanir. */
+@media (max-width: 1023px) {
+  .yan {
+    position: fixed; left: 0; top: 0; z-index: 31;
+    width: min(280px, 86vw); flex: none; height: 100dvh;
+    box-shadow: 0 0 40px rgba(0, 0, 0, .55);
+  }
+  .yan-gizli { display: none; }
+  /* Tutamak drawer kapaliyken gorunur; sayfa onun altina girmez */
+  .yan-daralt, .yan-ac { display: inline-flex; }
+  .yan-gizli + .yan-ortu + .icerik .sayfa,
+  .yan-gizli ~ .icerik .sayfa { padding-top: 68px; padding-left: 16px; }
+  /* SERIT (2026-08-17): yukaridaki padding-top KAYDIRMA ANINDA yetmiyordu.
+     `.yan-ac` fixed oldugu icin viewport'un tepesinde kalir ve dolgu yalniz
+     sayfa BASINDA is gorur; asagi kaydirinca 44x44'luk kare icerigin
+     ustune biner. Canlida olculdu (375px, gercek veri): 900px'te "Asgari
+     EV" etiketini, 1400px'te "Yalnizca oynanabilir" CIPINI ortuyordu —
+     yani yalniz metni degil, DOKUNULABILIR KONTROLU de kapatiyordu.
+     Masaustunde ayni sinif sorun YOK cunku orada 64px'lik SOL OLUK
+     ayrilmis (`.yan-gizli + .icerik .sayfa { padding-left: 64px }`) ve
+     dugme o olukta yasiyor; 375px'te sol oluk ayrilamaz.
+     Cozum: ZATEN AYRILMIS 68px'i gercek bir serit yap — ek dikey alan
+     maliyeti SIFIR, tutamak her kaydirmada erisilebilir kalir (scroll-away
+     yapmak onu uzun sayfalarda ulasilmaz kilardi) ve icerik seridin
+     ARKASINDAN gecer, ki bu beklenen mobil davranistir.
+     z-index: -1 guvenli: `.yan-ac` z-index 30 ile KENDI yigin baglamini
+     kurar, yani serit dugmenin ardinda ama sayfa iceriginin ONUNDE kalir. */
+  .yan-ac::before {
+    content: ""; position: fixed; left: 0; right: 0; top: 0; height: 56px;
+    background: var(--bg); border-bottom: 1px solid var(--border);
+    z-index: -1;
+    /* pointer-events ZORUNLU: serit `.yan-ac`in sozde-elemani oldugu icin
+       varsayilan `auto` ile TIKLAMAYI DUGMEYE MAL EDER. Olculdu (375px,
+       kaydirma 1400): seridin icindeki (200,28)/(330,28)/(100,50)
+       noktalarinin UCU de `BUTTON.yan-ac` dondu, yani bandin herhangi bir
+       yerine dokunmak MENUYU ACIYORDU — 44x44'luk ozgun sorundan daha
+       genis bir regresyon (375x56). Serit yalniz GORSEL kroma olmali;
+       tiklama hedefi dugmenin kendi 44x44'u olarak kalir. */
+    pointer-events: none;
+  }
+  .yan-ortu {
+    position: fixed; inset: 0; z-index: 30; border: 0; padding: 0;
+    background: rgba(6, 8, 10, .6); cursor: pointer;
+  }
+}
+/* Genis ekranda ortu HIC cizilmez: kenar cubugu sabit, ustune binmiyor */
+@media (min-width: 1024px) {
+  .yan-ortu { display: none; }
+}
+/* §10: dokunma hedefi 44px — kenar cubugu mini kontrolleri 32px olculdu */
+@media (pointer: coarse), (max-width: 1023px) {
+  /* Olculdu (375px): "Tumunu Goruntule" 39px, tablo satirindaki gerilmis
+     baglanti 38px idi. GORSEL yukseklik degil DOKUNULABILIR alan buyur. */
+  .tablo-daha { padding: 19px 0 9px; }   /* olculdu: 17px -> 43px yukseklik */
+  tbody td a, tbody td .mac-satir { min-height: 44px; }
+  tbody td a { display: flex; align-items: center; }
+}
+
+/* ---------- SVG grafikler (kutuphane yok — DESIGN.md §7.9) ---------- */
+.grafik-sar { overflow-x: auto; }
+.grafik { width: 100%; height: auto; display: block; }
+.eksen { stroke: var(--border-strong); stroke-width: 1; }
+.eksen-sifir { stroke: var(--border); stroke-width: 1; stroke-dasharray: 3 3; }
+.eksen-yazi { fill: var(--text-muted); font-size: 11px; font-family: var(--font-ui); }
+.nokta { fill: var(--primary); opacity: .8; }
+.nokta.secili { fill: var(--positive); opacity: 1; }
+.nokta-etiket {
+  fill: var(--text-muted); font-size: 10.5px; font-family: var(--font-mono);
+}
+.nokta-etiket.secili { fill: var(--positive); font-weight: 600; }
+/* Gorunur daireden BUYUK seffaf hedef: dokunma alani >= 32px (A2 tabani),
+   gorsel yogunluk artmadan. */
+.nokta-hedef { fill: transparent; cursor: pointer; }
+.nokta-hedef:focus-visible { outline: 2px solid var(--primary); }
+
+/* ---------- harita armalari (§8.7 + §12) ----------
+   Nokta ZATEN tiklanabilirdi (seffaf `.nokta-hedef` + klavye) ama hicbir
+   gorsel ipucu yoktu; kullanici tiklanabilecegini bilmiyordu. Imlec zaten
+   pointer, eksik olan HOVER geri bildirimiydi. */
+.nokta-arma { pointer-events: none; }
+/* Secili DISINDAKI armalar hafif geri ceker: 20 takimli haritada 20 parlak
+   logo esit vurguyla bagiriyor ve secili takim kayboluyordu. Korlestirme
+   YOK — 0,82 hala rahat okunur (aynen `.nokta`nin 0,8'i gibi). */
+.nokta-g .nokta-arma { opacity: .82; transition: opacity .12s ease; }
+.nokta-g.secili .nokta-arma { opacity: 1; }
+.nokta-g:hover .nokta-arma { opacity: 1; }
+.nokta-g:hover .nokta-etiket { fill: var(--text); }
+/* Klavye odaginda da ayni geri bildirim (hover yalniz fare icin). */
+.nokta-g:focus-within .nokta-arma { opacity: 1; }
+.nokta-g:focus-within .nokta-etiket { fill: var(--text); }
+
+/* ---------- guc profili barlari (sifir merkezli) ---------- */
+.bar-liste { display: flex; flex-direction: column; gap: 8px; }
+.bar-satir { display: grid; grid-template-columns: 116px 1fr 62px; align-items: center; gap: 10px; }
+.bar-satir .etiket { color: var(--text-secondary); font-size: 12.5px; }
+.bar-satir .deger { text-align: right; font-size: 12.5px; }
+.bar-yol {
+  position: relative; height: 16px; background: var(--surface-low);
+  border-radius: 4px; overflow: hidden;
+}
+.bar-dolgu { position: absolute; top: 0; height: 100%; }
+.bar-dolgu.poz { background: var(--primary); opacity: .75; }
+.bar-dolgu.neg { background: var(--negative); opacity: .7; }
+.bar-orta {
+  position: absolute; left: 50%; top: 0; width: 1px; height: 100%;
+  background: var(--border-strong);
+}
+
+/* ---------- form rozetleri ---------- */
+.form-seri { display: flex; gap: 5px; flex-wrap: wrap; }
+.fb {
+  width: 22px; height: 22px; border-radius: 5px; display: inline-flex;
+  align-items: center; justify-content: center; font-size: 11px;
+  font-family: var(--font-mono); font-weight: 600;
+}
+.fb-w { background: rgba(0, 230, 118, .16); color: var(--positive); }
+.fb-d { background: rgba(255, 176, 0, .14); color: var(--warning); }
+.fb-l { background: rgba(255, 61, 0, .14); color: var(--negative); }
+
+/* ---------- Veri Yonetimi ---------- */
+.kota-buyuk {
+  font-size: 30px; font-weight: 600; letter-spacing: -0.02em;
+  margin: 4px 0 10px;
+}
+.kota-buyuk .muted { font-size: 17px; font-weight: 400; }
+.uyari-metin { color: var(--warning); }
+
+/* ---------- Kuponlarim: fis kartlari ---------- */
+/* v1'in assets/panel.css .slip* ailesi KOPYALANMADI, yeniden yazildi:
+   v2'nin sinif dili Turkce (kart/cip/bant) ve v1 CSS'i Streamlit DOM'una
+   bagli seyler tasiyor. Kurallar aynen korundu (bkz. .fis-maruz sirasi). */
+/* §7.1 bolum basligi: mono uppercase, yaninda opsiyonel KAPSAM notu
+   (kac adaydan kaci gosteriliyor — sessiz kirpma yok). */
+.bolum-basligi {
+  display: flex; align-items: baseline; flex-wrap: wrap; gap: 10px;
+  font-family: var(--font-mono); font-size: 13px; font-weight: 700;
+  letter-spacing: .1em; text-transform: uppercase;
+  color: var(--text-secondary); margin: 26px 0 12px;
+}
+.bolum-not {
+  font-family: var(--font-ui); font-size: 10.5px; font-weight: 400;
+  letter-spacing: .02em; text-transform: none; color: var(--text-muted);
+}
+.fis-izgara {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 14px; margin-top: 10px;
+}
+.fis-ayaklar { margin-bottom: 2px; }
+.fis {
+  position: relative; display: flex; flex-direction: column;
+  background: var(--surface-low); border: 1px solid var(--border);
+  border-radius: 12px; padding: 12px 14px; font-family: var(--font-mono);
+  font-size: 12px; overflow: hidden;
+}
+.fis-bas {
+  display: flex; justify-content: space-between; align-items: center;
+  gap: 8px; margin-bottom: 8px;
+}
+.fis-id {
+  color: var(--text-muted); font-size: 10.5px; letter-spacing: .04em;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.fis-durum {
+  border-radius: 999px; padding: 2px 8px; font-size: 10px; font-weight: 600;
+  letter-spacing: .05em; white-space: nowrap;
+}
+.d-acik { color: var(--primary); background: var(--primary-soft); }
+.d-kazandi { color: var(--positive); background: rgba(0, 230, 118, .11); }
+.d-kaybetti { color: var(--negative); background: rgba(255, 61, 0, .11); }
+.d-iptal { color: var(--text-muted); background: var(--surface); }
+/* Gorunur METIN olarak serit — tooltip degil (ekran okuyucu da gormeli) */
+.fis-uyari {
+  color: var(--warning); background: var(--warning-soft);
+  border-radius: 6px; padding: 3px 8px; font-size: 10px; font-weight: 600;
+  letter-spacing: .05em; margin-bottom: 8px; text-align: center;
+}
+.ayak-takim {
+  font-family: var(--font-ui); font-weight: 600; font-size: 12.5px;
+  line-height: 1.3;
+}
+.ayak-isaret { margin-right: 5px; font-family: var(--font-mono); }
+.m-won { color: var(--positive); }
+.m-lost { color: var(--negative); }
+.m-void, .m-none { color: var(--text-muted); }
+.ayak-alt {
+  display: flex; gap: 8px; font-size: 11px; color: var(--text-muted);
+  margin-top: 2px; align-items: baseline;
+}
+.a-secim { color: var(--text-secondary); overflow: hidden;
+  text-overflow: ellipsis; white-space: nowrap; }
+.a-oran { margin-left: auto; }
+/* ozet daima kartin TABANINA yapisir: farkli ayak sayilarinda kartlar
+   ayni izgarada hizali kalir */
+.fis-ozet { margin-top: auto; }
+.fis-perf { border-top: 1px dashed var(--border-strong); margin: 10px 0 8px; }
+.fis-anahtar { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
+.k-etiket { color: var(--text-muted); font-size: 10.5px; }
+.fis-toplam { font-size: 17px; font-weight: 600; color: var(--text); }
+.fis-etiketler { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; }
+.fis-pay, .fis-atla, .fis-kotu {
+  font-size: 10px; border-radius: 5px; padding: 2px 6px; letter-spacing: .03em;
+}
+.fis-pay { color: var(--positive); background: rgba(0, 230, 118, .1); }
+.fis-atla { color: var(--text-muted); background: var(--surface); }
+.fis-kotu { color: var(--negative); background: rgba(255, 61, 0, .1); }
+.fis-meta { color: var(--text-muted); font-size: 10.5px; margin-top: 7px; }
+.fis-kase {
+  position: absolute; right: 10px; top: 44%; transform: rotate(-9deg);
+  font-size: 15px; font-weight: 700; letter-spacing: .08em; opacity: .16;
+  pointer-events: none;
+}
+.kase-kazandi { color: var(--positive); }
+.kase-kaybetti { color: var(--negative); }
+.kase-iptal { color: var(--text-muted); }
+/* KENARLIK DURUMLARI — SIRA ANLAMLI. Ayni ozgullukte oldugu icin SON yazilan
+   kazanir ve .fis-maruz EN SONDA olmali: v1'de tam tersi siradaydi ve
+   maruziyetin turuncu kenarligi acik kuponun cyan'i tarafindan YUTULUYORDU
+   (2026-07-27'ye kadar hic gorunmedi). */
+.fis-acik { border-color: var(--primary-border); }
+.fis-kazandi { border-color: rgba(0, 230, 118, .5); }
+.fis-kaybetti { border-color: rgba(255, 61, 0, .45); }
+.fis-iptal { border-color: var(--border); }
+.fis-maruz { border-color: var(--warning); }
+
+/* ---------- Kuponlarim: grafik + kapi etiketleri ---------- */
+.grafik-cizgi { fill: none; stroke: var(--primary); stroke-width: 2; }
+.kalib-nokta { fill: var(--primary); opacity: .75; }
+.kapi-etiket { margin-left: 6px; font-size: 11px; }
+.k-ok { color: var(--positive); }
+.k-bekle { color: var(--text-muted); }
+.d-satir .deger.pozitif { color: var(--positive); }
+.d-satir .deger.negatif { color: var(--negative); }
+
+/* ---------- Bütçe: bilgi bandı, histogram, katlanır bölüm ---------- */
+/* .bant VARSAYILAN turuncudur (uyari). Senaryo gorunumu bir UYARI DEGIL
+   BAGLAM bildirimidir — turuncu kullanmak "bir sey ters gitti" okuturdu. */
+.cip-ek { color: var(--text-muted); font-size: 10.5px; }
+/* durum cipleri: metin butce.flow_status'tan gelir, renk yalniz destekler */
+.cip.pasif.warn { color: var(--warning); border-color: rgba(255, 176, 0, .45); }
+.cip.pasif.muted { color: var(--text-muted); }
+
+.hist-cubuk { opacity: .9; }
+.hist-cubuk.neg { fill: var(--negative); }
+.hist-cubuk.poz { fill: var(--primary); }
+.hist-cubuk.notr { fill: var(--text-secondary); }
+/* sifir DUZ, yuzdelikler KESIKLI — ikisi ayni gorunurse okuyucu hangisinin
+   karar esigi oldugunu ayirt edemez */
+.hist-sifir { stroke: var(--text-secondary); stroke-width: 1.6; }
+.hist-cizgi { stroke: var(--text-muted); stroke-width: 1.4; stroke-dasharray: 5 4; }
+.hist-etiket {
+  fill: var(--text-muted); font-size: 10.5px; font-weight: 600;
+  font-family: var(--font-mono);
+}
+
+.katlanir {
+  border: 1px solid var(--border); border-radius: 12px;
+  padding: 10px 14px; margin-bottom: 16px; background: var(--surface-low);
+}
+.katlanir > summary {
+  cursor: pointer; font-weight: 600; font-size: 13.5px;
+  padding: 4px 0; min-height: 44px; display: flex; align-items: center;
+}
+.katlanir > summary:focus-visible { outline: 2px solid var(--primary); }
+
+/* ---------- Değer Analizi ---------- */
+.damga-serisi {
+  display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center;
+  font-size: 11.5px; margin-bottom: 14px;
+}
+.filtre-kart { padding: 12px 16px; }
+.filtreler {
+  display: flex; flex-wrap: wrap; gap: 14px 20px; align-items: flex-start;
+}
+.filtre-alan { display: flex; flex-direction: column; gap: 5px; min-width: 150px; }
+.filtre-alan.genis { flex: 1 1 320px; }
+.filtre-alan .etiket { font-size: 11.5px; color: var(--text-muted); }
+.filtre-alan .alt-not { font-size: 10.5px; color: var(--text-muted); }
+.filtre-alan .lig-secici { margin: 0; }
+.filtre-alan input[type="range"] { width: 100%; min-height: 32px; accent-color: var(--primary); }
+.filtre-alan select {
+  background: var(--surface); color: var(--text); font: inherit;
+  border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px;
+  min-height: 44px;
+}
+/* ---------- tarih filtresi (§7.4; Deger / Kupon Oner / Kuponlarim) -------
+   Hizli cipler lig secicisiyle AYNI dili konusur (`.lig-secici > .cip`),
+   ozel aralik iki tarih girisidir. Uc sayfada tek bilesen: ayni kavramin
+   uc farkli gorunumu olmasi §2 ilke 5 ihlali olurdu. */
+.tarih-filtre {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px;
+}
+.tarih-filtre > .etiket { font-size: 11.5px; color: var(--text-muted); }
+.tarih-alan { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.tarih-alan label {
+  display: flex; align-items: center; gap: 6px;
+  font-size: 11.5px; color: var(--text-muted);
+}
+.tarih-alan input[type="date"] {
+  background: var(--surface); color: var(--text); font: inherit;
+  font-size: 12.5px; border: 1px solid var(--border); border-radius: 8px;
+  padding: 6px 10px; min-height: 44px;
+  /* Tarayicinin KENDI takvim yuzeyi (ikon + acilan pencere) koyu temaya
+     ancak boyle uyar; `color-scheme` verilmezse Chrome aydinlik bir
+     takvim ve gorunmeyen bir ikon cizer — panelin tek "yabanci" yuzeyi
+     olurdu. */
+  color-scheme: dark;
+}
+.tarih-alan input[type="date"]:focus-visible { border-color: var(--primary); }
+.tarih-ozet { font-size: 11.5px; color: var(--text-secondary); }
+/* Metin de durum tasir: ozel moddayken HICBIR cip secili degildir, yani
+   renk tek basina birakilirsa kullanici hangi araligin etkin oldugunu
+   okuyamaz (§3.2). */
+.tarih-ozet.uyari { color: var(--warning); }
+.tarih-ozet.muted { color: var(--text-muted); }
+
+/* Kabul kapisindan GECEN secim: renk TEK BASINA anlam tasimaz, metin de
+   "Uygun"/"Kupon disi" der (DESIGN.md erisilebilirlik kurali). */
+.cip.pasif.uygun { color: var(--positive); border-color: rgba(0, 230, 118, .45); }
+.rozet-maruz {
+  /* 10.5px, 9.5px DEGIL: §17 "10px alti okunmasi gereken metin" yasak ve
+     bu rozet maruziyetli satirin TEK metinsel gerekcesi (satir metni
+     `--text-muted`a cekildigi icin §3.2'nin "renk tek basina anlam
+     tasimaz" sartini o karsiliyor). Ozet ayni rozeti 12,5px gosteriyordu. */
+  margin-left: 6px; font-size: 10.5px; font-family: var(--font-mono);
+  color: var(--warning); border: 1px solid rgba(255, 176, 0, .45);
+  border-radius: 5px; padding: 1px 5px; white-space: nowrap;
+}
+.sayfalama {
+  display: flex; align-items: center; gap: 10px; justify-content: flex-end;
+  margin-top: 10px; font-size: 12px;
+}
+.sayfalama .btn { min-width: 44px; min-height: 44px; }
+.deger-govde { display: grid; grid-template-columns: 9fr 4fr; gap: 16px; }
+/* Izgara ogeleri min-width:auto tasir; 12 kolonlu tablo + detay paneli
+   375px'te tasardi (Kuponlarim turunda birebir olculdu). */
+.deger-govde > * { min-width: 0; }
+.detay-yapiskan { position: sticky; top: 12px; align-self: start; }
+.gate-why {
+  margin-top: 12px; border-left: 3px solid var(--warning);
+  background: var(--warning-soft); border-radius: 0 8px 8px 0;
+  padding: 8px 12px; font-size: 12.5px; color: var(--text-secondary);
+}
+.gate-why.expo { border-left-color: var(--primary); background: var(--primary-soft); }
+.gate-baslik {
+  color: var(--warning); font-weight: 600; font-size: 11.5px;
+  letter-spacing: .03em; margin-bottom: 4px;
+}
+.gate-why.expo .gate-baslik { color: var(--primary); }
+.bar-dolgu.notr { background: var(--text-secondary); opacity: .55; }
+
+@media (max-width: 1279px) {
+  .deger-govde { grid-template-columns: 1fr; }
+  /* detay USTE: dar ekranda secili satirin ayrintisi tablonun altinda
+     kalirsa kullanici onu hic gormez */
+  .detay-yapiskan { position: static; order: -1; }
+}
+
+/* Dokunma hedefi >= 44px (A2 tabani): kaydiricilar 375px'te 32px olculdu
+   (2026-08-12). Gorsel kalinlik degil DOKUNULABILIR alan buyutulur. */
+@media (pointer: coarse), (max-width: 640px) {
+  .filtre-alan input[type="range"] { min-height: 44px; }
+}
+
+/* Yazan islem formlari + kenar cubugu kontrolleri (gecis 2a).
+   NOT: bu blogun BIR KOPYASI daha vardi (tanimsiz `--bg-2` / `--mono`
+   degiskenleriyle) ve ayni ozgullukte oldugu icin sessizce eziliyordu;
+   ikisi ayrisirsa hangisinin kazandigi yazim SIRASINA kalirdi. Silindi. */
+.yan-mini-btn {
+  margin-top: 6px;
+  padding: 6px 10px;
+  min-height: 32px;
+  /* <a> de bu dili kullanir (v1 baglantisi): inline-flex olmasa metin
+     dikeyde ortalanmaz ve min-height'i gormezdi. */
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text-secondary);
+  font-size: 12px;
+  cursor: pointer;
+}
+.yan-mini-btn:hover { border-color: var(--primary); color: var(--text-primary); }
+.yan-mini-btn.birincil { border-color: var(--primary); color: var(--primary); }
+.yan-mini-btn:disabled { opacity: 0.5; cursor: default; }
+/* Sarma SART: dar drawer'da ya da uzun etikette iki buton yan yana
+   sigmazsa alta gecer — kirpilmaz. */
+.yan-btn-sira { display: flex; flex-wrap: wrap; gap: 6px; }
+.yan-input {
+  width: 100%;
+  margin-top: 4px;
+  padding: 6px 8px;
+  background: var(--surface-low);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  box-sizing: border-box;
+}
+.hata-metin { color: var(--negative); }
+
+.form-blok { margin-top: 14px; }
+.form-satir { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; align-items: flex-end; }
+/* DOGRUDAN COCUK (`>`) — inen secici DEGIL. `flex-basis` KAPSAYICININ
+   eksenine gore olculur: `.form-satir` bir SATIR, ama `.alan` bir KOLON.
+   Kural inen seciciyken `.alan` icindeki input `flex: 1 1 180px` aliyordu
+   ve 180px GENISLIK degil YUKSEKLIK oluyordu — Kupon Oner'in uc ayar
+   kutusu 180px boyunda dev kutulara donmustu (tarayicida olculdu: input
+   180px, `.alan` 201px, "Kuponlari Olustur" dugmesi satira gerilip 201px).
+   Kuponlarim ve Takim Gucleri select'leri `.form-satir`in DOGRUDAN
+   cocugu; orada kural dogru calisiyor ve degismedi. */
+.form-satir > select,
+.form-satir > input {
+  flex: 1 1 180px;
+  min-width: 0;                      /* flex ogesi min-content'ten dar olamaz */
+  min-height: 44px;                  /* A2 dokunma hedefi tabani */
+  padding: 8px 10px;
+  background: var(--surface-low);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text-primary);
+  font-size: 13px;
+}
+.fis-sil {
+  margin-left: 8px;
+  padding: 2px 8px;
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  color: var(--text-muted);
+  font-size: 11px;
+  cursor: pointer;
+}
+.fis-sil:hover { border-color: var(--negative); color: var(--negative); }
+.fis-hata { margin-top: 6px; font-size: 11.5px; color: var(--negative); }
+
+/* Kupon Öner kartları (faz 2c).
+   BURADAKI SINIFLAR Kuponlarim'in fis kartlariyla ORTAKTIR — ayni imza
+   bilesenidir (§7.8) ve iki sayfada farkli cizilmemelidir. Bir donem
+   `.fis-izgara`, `.fis-ayak` ve `.fis-alt` iki kez tanimliydi; ayni
+   ozgullukte oldugu icin SON yazilan kazaniyor ve Kuponlarim'in kartlari
+   sessizce Kupon Oner'in olculeriyle ciziliyordu. Tek tanima indirildi. */
+.fis-sec { display: flex; align-items: center; gap: 8px; cursor: pointer; min-height: 44px; }
+/* §7.8: "Ayaklar dashed divider ile ayrilir" — ILK ayagin ustunde ayrac
+   olmaz (kart basligindan zaten cizgiyle ayrilir). */
+.fis-ayak + .fis-ayak {
+  margin-top: 9px; padding-top: 9px;
+  border-top: 1px dashed var(--border);
+}
+.fis-alt { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border); font-size: 12px; color: var(--text-secondary); }
+/* Kuponlarim'in taban/tutma satiri (eskiden `.fis-alt` idi ve eziliyordu) */
+.fis-taban { color: var(--text-muted); font-size: 11px; margin-top: 2px; }
+.fis-not { margin-top: 8px; font-size: 11.5px; color: var(--warning); }
+/* Kontrol satirindaki dugme, yanindaki 44px'lik alanlarla ayni boyda
+   bitmeli — `.btn`in 36px'lik tabani satiri kirik gosteriyordu (satir
+   `align-items: flex-end` ile hizali ama yukseklikler esit degildi). */
+.form-satir > .btn { min-height: 44px; }
+.alan { display: flex; flex-direction: column; gap: 4px; flex: 1 1 160px; min-width: 0; font-size: 11.5px; color: var(--text-muted); }
+.alan input { min-height: 44px; padding: 8px 10px; background: var(--surface-low); border: 1px solid var(--border); border-radius: 6px; color: var(--text-primary); font-size: 13px; }
+
+/* Kupon Öner fiş başlığı: uzun maç adı + AÇIK KUPON rozeti 375px'te kartı
+   46px taşırıyordu (tarayıcıda ölçüldü). Kuponlarım turundaki `min-width`
+   sınıfının aynısı: flex öğesi min-content'ten dar olamaz, açıkça 0
+   verilmeli ve metin kısaltılmalı. Rozet küçülmez (shrink 0). */
+.fis-sec { min-width: 0; flex: 1 1 auto; }
+.fis-sec .fis-id { min-width: 0; }
+.fis-bas > .cip { flex: 0 0 auto; }
+
+/* Takım/lig armaları (DESIGN.md §12): koyu tema varyantı, karo/zemin YOK */
+.arma { display: inline-block; vertical-align: -3px; margin-right: 6px; object-fit: contain; }
+.tmark {
+  display: inline-flex; align-items: center; justify-content: center;
+  margin-right: 6px; vertical-align: -3px;
+  border: 1px solid var(--border); border-radius: 4px;
+  color: var(--text-muted); font-size: 9px; font-weight: 600;
+  font-family: var(--font-mono);
+}
+
+/* KPI sparkline (DESIGN.md §7.2): yeni metrik degil, seriyi kucultur */
+.kpi-govde .spark { display: block; width: 100%; height: 26px; margin-top: 6px; }
+
+/* Marka (DESIGN.md §5.1/§12): URUNUN KENDI logosu + iki satirli ad.
+   v1'in `.brand img` muamelesi: yuvarlak maske + dusuk yogunluklu cyan
+   isik (§11 "Glow sabit ve dusuk yogunlukta"). */
+.yan-marka { display: flex; align-items: center; gap: 10px; }
+.marka-logo {
+  display: block; flex: 0 0 auto; border-radius: 50%;
+  filter: drop-shadow(0 0 11px rgba(0, 170, 255, .38));
+}
+.marka-ad {
+  font-family: var(--font-mono); font-weight: 600; font-size: 13px;
+  line-height: 1.15; letter-spacing: .02em; color: var(--text-primary);
+}
+/* Nav ikonu artik SVG (DESIGN.md §5.2: 20px, 1.5-2px stroke) */
+.nav-ikon { display: inline-flex; align-items: center; width: 20px; }
+.ikon { display: block; }
+
+/* Bolum basligi: mono uppercase (DESIGN.md §7.1) */
+.kart-baslik h2 {
+  font-family: var(--font-mono); font-size: 12px; font-weight: 600;
+  letter-spacing: .07em; text-transform: uppercase; color: var(--text-secondary);
+}
+
+/* Deger tablosu: iki satirli mac hucresi + EV rozeti (DESIGN.md §7.6, §3.2) */
+.mac-satir { display: flex; align-items: center; gap: 2px; line-height: 1.5; white-space: nowrap; }
+.lg { display: inline-flex; align-items: center; gap: 4px; }
+.ev-rozet {
+  display: inline-block; padding: 2px 7px; border-radius: 5px;
+  background: rgba(0, 230, 118, .12); color: var(--positive);
+  font-family: var(--font-mono); font-size: 11.5px; font-weight: 600;
+}
+/* `td .cip.uyari` KALDIRILDI (2026-08-13): Ozet maruziyeti 12,5px'lik bir
+   durum cipiyle kendi satirinda gosteriyordu (satir 63 -> 81px) ve artik
+   Deger Analizi ile ayni `.rozet-maruz` bilesenini kullaniyor. Kural
+   baska hicbir yerde uretilmiyordu — olu CSS birakilmaz. */
+/* Lig hucresi: amblem + kisa ad. Ad METIN olarak okunur, ham kod gibi
+   mono/uppercase DEGIL (§13). */
+.lg .nm { min-width: 0; overflow: hidden; text-overflow: ellipsis;
+  white-space: nowrap; font-size: 12px; color: var(--text-secondary); }
+
+/* YOGUN TABLO (v1 `table.tbl.dense` karsiligi): on kolonluk Ozet tablosu
+   kabina sigmiyordu. v1 dikey dolguyu da 9px'e kisar; v2 KISMAZ — kendi
+   olcumu 7px dolgunun ~30px satir urettigini ve §7.6'nin 42-48px bandinin
+   altina dustugunu soyluyor. Yalniz YATAY dolgu kisilir. */
+.tablo-sar.yogun thead th, .tablo-sar.yogun tbody td {
+  padding-left: 8px; padding-right: 8px;
+}
+/* Lig adi GORSEL olarak duser, logo tek tanimlayici kalir (v1 karari).
+   `display:none` DEGIL: o ad erisilebilirlik agacindan da silerdi ve logo
+   `alt=""` tasidigi icin hucre ekran okuyucuya sessiz kalirdi. Kural
+   `.arma + .nm` — armasi olmayan ligde ad GORUNUR kalir. */
+.lg-yogun .arma + .nm {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip-path: inset(50%); white-space: nowrap;
+}
+
+/* Sayfa basligi + durum cipi (DESIGN.md §6) */
+.sayfa-bas {
+  display: flex; align-items: flex-start; justify-content: space-between;
+  gap: 24px; margin: 0 0 18px;
+}
+.sayfa-bas-metin { min-width: 0; }
+/* §6: "Tarih veya kasa secici sag ustteyse durum chip'i ile ayni
+   yukseklikte olmalidir" — ust hizaya oturur, sarmada saga yaslanir. */
+.sayfa-bas-sag {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  justify-content: flex-end; flex: 0 0 auto; padding-top: 4px;
+}
+
+/* ---------- stadyum hero (§8.1, §12) ----------
+   YALNIZ Ozet'te. "Metin okunurlugunu azaltmaz": iki katmanli gradyan
+   basligin arkasini karartir, gorsel sagda nefes alir. Gorsel
+   webui/public/hero.webp (arastirma/hero_hazirla.py ile uretilir). */
+.hero {
+  position: relative; border-radius: var(--r-panel); overflow: hidden;
+  padding: 24px 26px 26px; margin: 0 0 18px; min-height: 148px;
+  border: 1px solid var(--border);
+  background-image: url("/v2/hero.webp");
+  background-size: cover;
+  /* 88%, 42% DEGIL. Hero 148px yuksekligindeyken `cover` gorselin ancak
+     %40'lik bir seridini gosterir ve 42% tam da KARANLIK tribun/gokyuzu
+     bandina denk geliyordu — hero fiilen gorunmuyordu (canlida gorüldü,
+     2026-08-13). Gorselin ilginc bandi ALTTA: saha, orta yuvarlak ve
+     cyan/mor isik yaylari — ustelik o yaylar zaten panelin paletinde.
+     OLCULDU (dekor bolgesinde parlak piksel orani): 42% -> %1,8,
+     72% -> %4,4, 82% -> %9,1, 92% -> %13,2. 88% yaylari ve saha
+     cizgisini getirir, gorseli tumden cimene gommeden. */
+  background-position: center 88%;
+}
+.hero::after {
+  content: ""; position: absolute; inset: 0;
+  background:
+    /* Yatay: SOL uc opak KALIR (§8.1 "metin okunurlugunu azaltmaz" —
+       baslik ve altyazi solda). Ortadaki ve sagdaki duraklar hafifletildi
+       (.16 -> .08, .58 -> .42) ki dekor gorunsun; oradaki tek icerik sag
+       ust durum cipi ve o kendi zeminini tasiyor. */
+    linear-gradient(90deg, rgba(11, 14, 17, .93) 0%, rgba(11, 14, 17, .60) 38%,
+                    rgba(11, 14, 17, .08) 62%, rgba(11, 14, 17, .42) 100%),
+    linear-gradient(180deg, rgba(11, 14, 17, .2) 0%, rgba(11, 14, 17, 0) 45%,
+                    rgba(11, 14, 17, .78) 100%);
+}
+.hero > * { position: relative; z-index: 1; }
+.hero .sayfa-bas { margin: 0; }
+/* Yaklasan mac kartlari (DESIGN.md §8.1) — v1 `.fx-card` paritesi.
+   SABIT 3 KOLON: v1'de iki kolon denendi ve Hakan REDDETTI (kart ~386px'e
+   cikinca 1/X/2 seridi savruluyor, armalar kartin yaninda kucuk kaliyor).
+   auto-fill BIRAKILDI cunku genis ekranda 5-6 kolona aciliyor ve 6 kartlik
+   bolum tek ezik sıraya diziliyordu (canlida gorulen hal). */
+.mac-izgara { display: grid; gap: 12px; margin-top: 10px;
+  grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.mac-kart { background: var(--surface-low); border: 1px solid var(--border);
+  border-radius: 11px; padding: 14px 15px 13px; }
+.mac-kart.mac-maruz { border-color: var(--warning); }
+/* Baslik gerektiginde SARAR: kart dar ve tarih+saat yer kapliyor; sabit tek
+   satirda uzun lig adlari ("Süper Lig (Yun)") kesiliyordu. */
+.mac-kart-bas { display: flex; align-items: center; flex-wrap: wrap;
+  gap: 2px 8px; margin-bottom: 13px; }
+/* 10,5px — v1 burada 9,5px kullaniyor ama §17 "10px alti okunmasi gereken
+   metin" yasagi v2'nin kendi denetiminde uygulanan kuraldir ve lig adi
+   OKUNMASI gereken bir metindir (`.rozet-maruz` ile ayni gerekce). */
+.mac-kart-bas .lg { min-width: 0; font-family: var(--font-mono);
+  font-size: 10.5px; font-weight: 700; letter-spacing: .07em;
+  text-transform: uppercase; color: var(--text-muted); gap: 7px; }
+.mac-kart-bas .lg .nm { font-size: inherit; color: inherit; }
+/* margin-left:auto — space-between yerine: baslik sardiginda saat yine saga
+   yaslanir, tek satirdayken de aynen oyle durur. */
+.mac-saat { flex: 0 0 auto; margin-left: auto; font-family: var(--font-mono);
+  font-size: 12px; font-weight: 700; color: var(--text-secondary);
+  white-space: nowrap; }
+/* TAKIMLAR ALT ALTA (ev ustte, deplasman altta) — kupon arayuzlerinin
+   yaygin dili. Yatay dizilim referansta var ama ORADA adlar kisa; dar
+   kartta "Westerlo vs Union Saint-Gilloise" sigmiyor ve v1 ucunu de olcup
+   yazmis: ellipsis kimligi yok ediyor, tasma bozuk, break-word kelimeyi
+   ortadan boluyor. */
+.mac-takimlar { display: flex; flex-direction: column; gap: 9px; }
+.mac-taraf { display: flex; align-items: center; gap: 10px; min-width: 0; }
+/* min-width:0 ZORUNLU: `.tk` bir flex ogesidir, varsayilan min-width:auto
+   ile icerigin altina inmeyi reddedip kutusundan tasar. Sarma yalniz
+   BOSLUKTAN olur (overflow-wrap verilmedi) — kelime ortadan bolunmez. */
+.mac-taraf .tk { min-width: 0; font-size: 12.5px; line-height: 1.3;
+  white-space: normal; }
+/* 1 / X / 2 seridi: KUTU YOK, referanstaki gibi acik ve iri (v1 `.fx-probs`).
+   Kutulu hali dar kartta alti kenarlik gorsel gurultusu uretiyor ve sayiyi
+   10,5/12,5px'e sikistiriyordu. */
+.mac-olasilik { display: flex; gap: 4px; margin-top: 15px; }
+.mo { flex: 1 1 0; display: flex; flex-direction: column; align-items: center;
+  gap: 4px; }
+.mo-et { font-family: var(--font-mono); font-size: 10.5px; font-weight: 700;
+  letter-spacing: .08em; color: var(--text-muted); }
+.mo-dg { font-family: var(--font-mono); font-size: 16px; font-weight: 700;
+  color: var(--text-secondary); letter-spacing: -.02em; }
+/* En yuksek olasilik cyan: modelin MODU (v1 ile ayni). §3.2'nin yasakladigi
+   yesil-kirmizi sema DEGIL — tavsiye yalniz firsat kutusunda durur. */
+.mo-dg.one { color: var(--primary); }
+.mac-firsat .mf-maruz { color: var(--negative); letter-spacing: .06em; }
+
+/* ============================================================
+   GORSEL PARITE — sayfalarin ortak ihtiyaclari (DESIGN.md)
+   Bu blok sayfa turlarindan ONCE kurulur: sinif dili tek yerde
+   tanimli olmazsa her sayfa kendi olcusunu uydurur (§2 ilke 5).
+   ============================================================ */
+
+/* §7.3 buton varyantlari + §9.6 disabled.
+   "Disabled yalniz opacity ile degil, kontrast ve cursor ile de
+   anlatilir" — v2'de `.btn:disabled` HIC tanimli degildi, yani is
+   kosarken dugmeler etkin gorunuyordu. */
+.btn:disabled,
+.btn[aria-disabled="true"] {
+  opacity: .5; color: var(--text-muted); border-color: var(--border);
+  cursor: not-allowed;
+}
+.btn:disabled:hover { border-color: var(--border); }
+.btn-ikincil { border-color: var(--primary-border); color: var(--primary); }
+/* Yikici aksiyon: kirmizi sinir + yumusak zemin (silme/geri alinamaz) */
+.btn-yikici {
+  color: var(--negative); border-color: rgba(255, 61, 0, .45);
+  background: var(--negative-soft);
+}
+.btn-yikici:hover { border-color: var(--negative); }
+
+/* §7.5 — cip AILESI. Gecis doneminde elle `cip ok/warn/...` yazan
+   cagri yerleri de dogru rengi alsin diye tanimli; YENI kod `<Cip>`
+   bilesenini kullanir. `pasif` olanlar tiklanmaz (§5.3). */
+.cip.pasif, .cip.ok, .cip.warn, .cip.uyari, .cip.bad, .cip.bilgi { cursor: default; }
+.cip.ok { color: var(--positive); border-color: rgba(0, 230, 118, .35); background: var(--positive-soft); }
+.cip.warn, .cip.uyari { color: var(--warning); border-color: rgba(255, 176, 0, .38); background: var(--warning-soft); }
+.cip.bad { color: var(--negative); border-color: rgba(255, 61, 0, .38); background: var(--negative-soft); }
+.cip.bilgi, .cip.info { color: var(--primary); border-color: rgba(0, 240, 255, .35); background: var(--primary-soft); }
+
+/* §3.3 mikro etiket: JetBrains Mono 10-11px 600, 0.06-0.10em.
+   `.mini-baslik` font-family HIC vermiyordu (Inter'e dusuyordu). */
+.mini-baslik {
+  font-family: var(--font-mono); font-size: 10.5px; font-weight: 700;
+  letter-spacing: .09em;
+}
+
+/* §17 "10px alti okunmasi gereken metin" YASAK. SVG'ler viewBox ile
+   olceklendigi icin dar ekranda TUM metin kaba oranla kuculuyordu
+   (375px'te ~4,7px olculdu). Cozum tablolardakinin aynisi: grafik
+   kendi `.grafik-sar` kabinda YATAY KAYAR, tipografi tabani korunur. */
+@media (max-width: 720px) {
+  /* 520px OLCULEREK YETERSIZ CIKTI: Butce/Guc SVG'lerinin viewBox'i 720
+     birim, yani 520px'te olcek 0,72 ve 11px eksen yazisi 7,6-8,1px'e
+     dusuyordu (375px'te tarayicida olculdu) — §17 yasagi hala ihlal.
+     660px de yetmedi (Butce 9,6px olculdu); 720px ile olculen en kucuk
+     yazi 10px'in USTUNE cikar. Grafik kendi `.grafik-sar` kabinda yatay
+     kayar (tablolardaki desenin aynisi), tipografi tabani KIRPILMAZ.
+
+     TABAN YALNIZ `.grafik-genis`e VERILIR: kural bir donem butun
+     `.grafik`lere uygulaniyordu ve KalibrasyonGrafigi'ni (viewBox 320,
+     KARE) 720x720'ye sisiriyordu — olcek 2,25, eksen yazisi ~25px. Yani
+     genis viewBox'lar icin yazilan koruma, dar viewBox'ta ters etki
+     yapiyordu. 320 birimlik grafik dar ekranda §17 tabanini zaten
+     kendiliginden geciyor. */
+  .grafik-genis { width: auto; min-width: 720px; }
+}
+
+/* §7.8 kupon fisi — IMZA BILESENI.
+   "Sag ve solda bilet centigi etkisi": ayrac hizasinda iki yarim-hap
+   zemin rengiyle kartin icine oyulur. `.fis`in `overflow: hidden`i
+   centikleri kirpardi; kase icin ayri bir kirpma kabi kullanilir. */
+.fis { overflow: visible; }
+.fis-perf { position: relative; }
+.fis-perf::before, .fis-perf::after {
+  content: ""; position: absolute; top: -9px; width: 10px; height: 18px;
+  background: var(--bg); border: 1px solid var(--border);
+}
+.fis-perf::before { left: -20px; border-left: 0; border-radius: 0 9px 9px 0; }
+.fis-perf::after { right: -20px; border-right: 0; border-radius: 9px 0 0 9px; }
+/* Kase ayak listesinin UZERINE binmesin: kartin alt-sag kosesine, ozet
+   bandinin hizasina alinir (§7.8 "egik damga"). */
+.fis-kase {
+  top: auto; bottom: 10px; right: 12px;
+  /* .16 -> .45 + muhur cercevesi: %16 opaklikta damga 1,41:1 kontrasttaydi,
+     yani FIILEN GORUNMUYORDU (denetim olcumu). §7.8 damgayi opsiyonel
+     kilar; yarim uygulamak en kotu secenekti. */
+  opacity: .45; border: 1.5px solid currentColor; border-radius: 6px;
+  padding: 2px 8px;
+}
+/* Damgali kartta alt meta satiri damganin ALTINA girmesin */
+.fis-kaseli .fis-meta { padding-right: 92px; }
+/* KENARLIK SIRASI — 2026-07-27'de v1'de yasanan hatanin aynisi v2'de
+   Kupon Oner'le geri geldi: `.fis-secili` sonra yazildigi icin maruziyetin
+   turuncusunu YUTUYORDU. Cozum sirayla degil OZGULLUKLE sabitlenir. */
+.fis-secili:not(.fis-maruz) { border-color: var(--primary); }
+.fis-secili { box-shadow: inset 0 0 0 1px rgba(0, 240, 255, .22); }
+
+/* §7.10 sticky secim cubugu — tamami Kupon Oner icin yazilmis madde */
+.secim-cubugu {
+  /* z-index 29, 30 DEGIL: `.yan-ortu` (drawer ortusu) da 30'daydi ve DOM'da
+     ONCE geldigi icin cubuk ortunun USTUNDE kaliyordu — telefonda menu
+     acikken cubuga denk gelen yere dokunmak menuyu KAPATMIYOR, ustelik
+     kaydetme dugmesi tiklanabilir kaliyordu. §15 sticky bar'i 30'da tarif
+     ediyor ama ayni tabloda drawer ortusu HIC YOK; 29 sayfa icerigine gore
+     hala ustte. */
+  position: sticky; bottom: 10px; z-index: 29; margin-top: 16px;
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 12px; flex-wrap: wrap; padding: 10px 18px;
+  background: rgba(17, 22, 27, .94); backdrop-filter: blur(10px);
+  border: 1px solid var(--border); border-top-color: rgba(0, 240, 255, .28);
+  border-radius: var(--r-kart);
+}
+.secim-cubugu .sol { display: flex; align-items: baseline; gap: 10px; font-size: 12.5px; }
+.secim-cubugu .sag { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+@media (max-width: 640px) {
+  .secim-cubugu .sag { flex: 1 1 100%; }
+  .secim-cubugu .sag .btn-birincil { flex: 1 1 100%; text-align: center; }
+}
+
+/* §8.7 Takim Gucleri: sol 9 / sag 3 kolon; §8.5 Kuponlarim alt yarisi */
+.guc-govde, .kuponlar-alt { display: grid; gap: 16px; }
+.guc-govde { grid-template-columns: 9fr 3.5fr; }
+.kuponlar-alt { grid-template-columns: 5fr 7fr; }
+/* Izgara ogeleri min-width:auto tasir; genis icerik kolonu tasirirdi */
+.guc-govde > *, .kuponlar-alt > *, .ikili-izgara > * { min-width: 0; }
+.ikili-izgara { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
+@media (max-width: 1279px) {
+  .guc-govde, .kuponlar-alt { grid-template-columns: 1fr; }
+}
+@media (max-width: 900px) {
+  .ikili-izgara { grid-template-columns: 1fr; gap: 16px; }
+}
+
+/* §8.7 scatter: dort quadrant metni (dusuk vurgu) + secili yesil DIS
+   HALKA (nokta CYAN kalir) + §10 legend */
+.quad {
+  fill: var(--text-muted); font-family: var(--font-mono); font-size: 10px;
+  letter-spacing: .08em; opacity: .8;
+}
+.nokta-halka { fill: none; stroke: var(--positive); stroke-width: 2.2; }
+.legend {
+  display: flex; flex-wrap: wrap; gap: 14px; align-items: center;
+  margin-top: 8px; font-size: 11px; color: var(--text-muted);
+}
+.legend .oge { display: inline-flex; align-items: center; gap: 6px; }
+.legend .im { width: 10px; height: 10px; border-radius: 50%; background: var(--primary); }
+.legend .im.halka { background: transparent; border: 2px solid var(--positive); }
+/* Arma orneginin kendisi: gercek bir logo koymak "hangi takim?" sorusunu
+   dogurur (efsane bir TUR anlatir, ornek degil). Notr kare-yuvarlak
+   silueti tur bilgisini tasir ve renk semantigi tuketmez. */
+.legend .im.arma {
+  width: 12px; height: 12px; border-radius: 3px; background: transparent;
+  border: 1.5px solid var(--text-secondary);
+}
+.legend .im.cizgi { width: 14px; height: 0; border-top: 1px dashed var(--border-strong); border-radius: 0; }
+
+/* §8.5 "K/Z grafiginde sifir cizgisi belirgindir" — Butce'deki
+   `.hist-sifir` ile AYNI olcu; eksen cizgilerinden ayrilir (§7.9). */
+.kz-sifir { stroke: var(--text-secondary); stroke-width: 1.6; }
+.izgara-cizgi { stroke: var(--border); stroke-width: 1; opacity: .55; }
+
+/* §8.8 guncelleme islemi kartlari */
+.is-izgara {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 12px;
+}
+
+/* ---------- Ozet: yaklasan mac kartinin firsat kutusu (§8.1) ----------
+   "Alt mac ve kupon kartlarinda veri tekrarinin amaci hizli karar
+   vermektir" — kartin tabanina o macin gununun secimi konur; secim yoksa
+   NEDEN yok yazilir (§9.2) ve kartlar ayni hizada biter. */
+.mac-kart { display: flex; flex-direction: column; }
+.mac-firsat, .mac-firsat-yok { margin-top: auto; }
+.mac-firsat {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 8px;
+  margin-top: 12px; padding: 10px 11px 9px; border-radius: 9px;
+  border: 1px solid rgba(0, 240, 255, .28); background: var(--primary-soft);
+}
+/* 10,5px: kural yazildiginda 8,5px'ti (v1 `.fx-opp .o-lbl` degeri) ama TSX
+   bu etiketi hic uretmiyordu — gorunur olur olmaz §17 tabanina cekildi.
+   "açık kupon var" satiri kutunun neden notr oldugunu soyleyen METINDIR,
+   dekoratif mikro etiket degil. */
+.mac-firsat .mf-etiket {
+  flex: 1 0 100%; display: flex; gap: 7px; font-family: var(--font-mono);
+  font-size: 10.5px; font-weight: 700; letter-spacing: .07em;
+  text-transform: uppercase; color: var(--text-muted); margin-bottom: 2px;
+}
+.mac-firsat .mf-secim {
+  font-size: 12.5px; font-weight: 600; color: var(--text); min-width: 0;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.mac-firsat .odds { font-size: 15px; }
+.mac-firsat .ev-rozet { margin-left: auto; }
+/* Maruziyetli firsatta CYAN YOK: o maca ikinci kupon acilamiyor, kart
+   aksiyon gibi gorunmemeli (v1 ile ayni karar). Kutu notr kalir, sebep
+   etikete yazilir. */
+.mac-firsat.firsat-maruz { border-color: var(--border-strong); background: var(--surface); }
+.mac-firsat-yok {
+  margin-top: 12px; padding: 10px 11px 9px; border: 1px dashed var(--border);
+  border-radius: 9px; font-size: 10.5px; line-height: 1.45; color: var(--text-muted);
+}
+/* Firsati olan kart one cikar — cyan YALNIZ oynanabilir secenegi isaret eder */
+.mac-kart.mac-sicak { border-color: rgba(0, 240, 255, .38); }
+
+
+/* ---------- Ozet govdesi: §8.1 "7/5 veya 8/4 kolon orani" ----------
+   `.detay-izgara` UC kolonludur ve Tahminler detayinin kalibidir; Ozet
+   iki kart koydugu icin sagda ~%35 olu alan kaliyordu. */
+.ozet-govde { display: grid; grid-template-columns: 7fr 5fr; gap: 22px; }
+.ozet-govde > * { min-width: 0; }
+/* ALT SIRA — §8.1 madde 5/6: "Alt sol: Yaklasan maclar / Alt sag: Iki kupon
+   onerisi". v2 ikisini TAM GENISLIK iki blok halinde alt alta yigiyordu;
+   spek yapisi bozuluyor, mac izgarasi 6 karti tek sıraya eziyor ve fisler
+   gereksiz genisleyip icerigi seyreltiyordu. Oran v1'in olculmus 8/4,6'si. */
+.ozet-alt { display: grid; grid-template-columns: 8fr 4.6fr; gap: 22px;
+  align-items: start; }
+.ozet-alt > * { min-width: 0; }
+/* Sag kolondaki iki fis ALT ALTA: yan yana sigmiyorlar ve v1 de dikey
+   diziyor (referans ekran da oyle). */
+.ozet-alt .fis-izgara { grid-template-columns: minmax(0, 1fr); }
+/* Mac kartinin OLCULMUS bandi ~245-330px (v1: iki kolon 386px'te savruk,
+   uc kolon genis ekranda 311px ve dogru). Alt sira iki kolona bolununce
+   1280px'te uc kolon karti 179px'e dusuruyor — bandin coook altinda ve
+   takim adi ucuncu satira sariyor. Ara kirilma: 1400px altinda IKI kolon
+   (olculdu: 1280'de 290px, bandin icinde). */
+@media (max-width: 1400px) {
+  .mac-izgara { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 900px) {
+  .ozet-govde, .ozet-alt { grid-template-columns: 1fr; gap: 16px; }
+  .mac-izgara { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* ---------- Kanit esikleri panosu (2026-09-03) ----------
+   Bes grup, grup basina 2-5 sayac. Gruplar kart genisligine gore 1-3
+   kolona akar (auto-fit); satir `.d-satir` kalibini paylasir (etiket /
+   mono deger), altinda ilerleme cubugu + durum cipi. Cubuk YALNIZ oranli
+   sayaclarda cizilir — "alt sinir > 0" gibi esiklerin yuzdesi yoktur ve
+   uydurulmaz (§9.4). */
+.esik-izgara {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 14px 28px;
+}
+.esik-grup { min-width: 0; }
+.esik-satir { padding: 6px 0; border-bottom: 1px solid var(--border); }
+.esik-satir:last-child { border-bottom: 0; }
+.esik-satir .d-satir { padding: 0; }
+.esik-alt { display: flex; align-items: center; gap: 10px; margin-top: 4px; }
+.esik-alt .pbar { flex: 1 1 auto; min-width: 0; }
+.esik-alt > span:first-child:not(.pbar) { flex: 1 1 auto; }
+.esik-not { font-size: 11px; color: var(--text-muted); margin-top: 3px; }
+
+/* ---------- Model sagligi: olcumler | kalibrasyon (§8.1 madde 4) --------
+   Spek dorduncu maddeyi "Model sagligi VE kalibrasyon" diye TEK panel
+   sayar; kalibrasyon ayri kart degil, bu panelin sag yarisidir. v2 ikisini
+   alt alta yigiyordu ve kart uzun bir sutuna donuyordu.
+
+   ESIK CONTAINER SORGUSUDUR, viewport degil: kart genisligi kenar cubugu
+   daraltilinca da degisir ve olcut "bu KARTA iki kolon sigar mi"dir. 520px
+   alti alt alta kalir — v1 grafigin 217px'e sikismasini OLCUP reddetmisti,
+   iki kolonu zorlamak ayni hatayi tekrarlardi.
+
+   KAP KARTIN KENDISIDIR, izgara DEGIL: `container-type` tasiyan eleman
+   KENDI boyutuna gore sorgulanamaz, yalnizca TORUNLARI sorgulanabilir.
+   Ilk yazimda tip `.saglik-izgara`ya konmustu ve kural 1900px'te bile hic
+   atesmedi (olculdu: kart 650px, izgara `display: block` kaldi). */
+.saglik-kart { container-type: inline-size; }
+.saglik-olcumler { min-width: 0; }
+.saglik-kalibrasyon { min-width: 0; margin-top: 14px; }
+@container (min-width: 520px) {
+  .saglik-izgara { display: grid; grid-template-columns: 4fr 6fr; gap: 18px;
+    align-items: start; }
+  .saglik-kalibrasyon { margin-top: 0; }
+}
+/* Bolum basligi yanindaki kapsam notu (v1 `.mini-title`/`.mt-n`):
+   ornekleme dayali her grafik KENDI N'ini soyler. */
+.mini-baslik { display: flex; align-items: baseline; gap: 8px; }
+.mini-baslik .mb-n { margin-left: auto; font-family: var(--font-mono);
+  font-size: 10.5px; font-weight: 400; letter-spacing: 0;
+  text-transform: none; color: var(--text-muted); }
+
+/* ---------- sayfa turlarinin istedigi son parcalar ----------
+   Sinif adlari sayfa ajanlarinin sectigi adlardir; kural dili burada
+   tek yerde durur (sayfaya ozel CSS dosyasi acilmaz — §2 ilke 5). */
+
+/* Fis ayaginin tarih damgasi: §7.8 alt bilgi, mono ve kucuk */
+.a-tarih { font-family: var(--font-mono); color: var(--text-muted); }
+
+/* §3.3 "Buyuk para/oran: JetBrains Mono 22-28px 700" — kupon adayinin
+   toplam orani kartin HERO degeridir, diger dort sayiyla ayni agirlikta
+   tek satirda durmaz. */
+.fis-hero { font-size: 23px; font-weight: 700; letter-spacing: -.03em; }
+
+/* §7.10 sticky cubukta ve §8.5 baslikta yikici aksiyonun kabi */
+.sil-aksiyon { display: flex; flex-direction: column; gap: 6px; }
+
+/* §8.7 takim detayi: 26px arma + ad (§12 "takim karti 26px"), altinda
+   lig armasi + sezon */
+.takim-bas {
+  display: flex; align-items: center; gap: 9px;
+  font-size: 15px; font-weight: 600; color: var(--text);
+}
+.takim-alt {
+  display: flex; align-items: center; gap: 7px; margin-top: 4px;
+  font-size: 11.5px; color: var(--text-muted);
+}
+
+/* §7.9 "Sifir cizgisi ve karar esikleri diger grid cizgilerinden ayrilir":
+   lig ortalamasi ekseni, kesikli yardimci cizgilerden AYRI durur. */
+/* `stroke-dasharray` EZILMEZ: `.eksen-sifir`in `3 3` deseni korunur.
+   Bir donem `none` yaziliydi ve cizgi SOLID cikiyordu, oysa AYNI kartin
+   legend isareti kesikli bir cizgi ve alt yazisi "Kesikli cizgiler lig
+   ortalamasidir" diyordu — uc oge birbirini yalanliyordu. §7.9'un "sifir
+   cizgisi diger grid cizgilerinden ayrilir" sarti renk + kalinlikla zaten
+   saglaniyor (eksenler --border-strong 1px, bu daha acik ve daha kalin). */
+.eksen-orta { stroke: var(--text-secondary); stroke-width: 1.4; }
+
+/* §7.9 "Eksen ve legend 10-12px muted/mono" — eksen yazisi Inter'e
+   dusuyordu; sayi ekseni mono olmali (§7.6 ile ayni ilke). */
+.eksen-yazi { font-family: var(--font-mono); }
+
+/* §3.2 gri = "Notr, bilgi, pasif, eksik veya void durum"; turuncu normal
+   bilgilendirmede KULLANILMAZ. Fikstur yoklugu bir alarm degildir. */
+/* §9.5 "yeniden dene aksiyonu" bandin ICINDE durur: bant metni 12,5px,
+   dugme onunla ayni ritimde kalmali (varsayilan .btn 14px/44px cok iri).
+   `min-height` BURADA SIFIRLANMAZ: ozgulluk (0,2,0) > (0,1,0) oldugu ve
+   medya sorgusu ozgulluk EKLEMEDIGI icin `min-height: 0` dokunma tabanini
+   HER KOSULDA eziyordu — hata bandindaki "Yeniden dene" telefonda ~30px
+   olculdu (§10 tabani 44px). Ritim `padding`/`font-size` ile zaten
+   saglaniyor; taban dosya SONUNDAKI blokta geri veriliyor. */
+.bant .btn { padding: 6px 12px; font-size: 12px; margin-left: auto; }
+
+/* §7.6 "Pagination, satir sayisi ve toplam sonuc footer'da gosterilir":
+   ikisi ayni footer seridinde durunca ust bosluk iki kez eklenmemeli. */
+.tablo-ozet + .sayfalama, .tablo-ozet .sayfalama { margin-top: 0; }
+
+/* §7.1: "Standart panel: background: var(--surface)". `.kart` bir ton
+   asagidaydi (--surface-low) ve KPI kartlariyla ayni yuzeyde durmuyordu;
+   ic altpaneller (--surface) ise kartla AYNI tona dusuyordu, yani panel
+   ici bolumleme kayboluyordu. */
+.kart { background: var(--surface); }
+.kart .altpanel, .kart .uclu-hucre { background: var(--surface-low); }
+
+/* Nav metni: dar kenar cubugunda uzun sayfa adi tasmaz, kisalir */
+.nav-ad { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---------- dokunma hedefi tabani (§10: 44x44) — DOSYA SONUNDA ----------
+   SIRA ANLAMLI: bu kural bir donem yukarida duruyordu ve `.yan-mini-btn`in
+   KENDI tanimi (min-height: 32px) ondan SONRA geldigi icin ayni ozgullukte
+   eziliyordu — 375px'te "Değiştir" ve "Oturumu kapat" 32px olculdu. Taban
+   kurallari en sonda toplanir ki hicbir bilesen tanimi onlari yutmasin. */
+@media (pointer: coarse), (max-width: 1023px) {
+  .yan-mini-btn { min-height: 44px; }
+  .yan-daralt { width: 44px; height: 44px; }
+  /* Kasa satiri BIR DUGMEDIR (satirin tamami tiklanir); masaustunde 33px
+     olculuyor, dokunmada tabana cekilir. */
+  .yan-satir-btn { min-height: 44px; }
+  .fis-sil { min-height: 44px; padding: 6px 10px; }
+  /* Hata bandindaki "Yeniden dene": bir seyin ters gittigi anda basilmasi
+     gereken TEK kurtarma kontrolu, sekiz sayfada birden. */
+  .bant .btn { min-height: 44px; padding: 11px 14px; }
+}
+
+/* ---------- maruziyetli tablo satiri (Hakan karari, 2026-08-13) ----------
+   Canlida "Gunun en degerli secimleri" tablosunun ALTI satirinin ALTISI
+   `ACIK KUPON` rozetliydi: 17 acik kupona karsi 12 yeni firsat var ve
+   liste EV'ye gore sirali oldugu icin tepedeki her sey zaten oynanmis
+   (maruziyet doygunlugu — sezon oncesi beklenen durum, ariza degil).
+
+   KARAR: sira EV'de KALIR — "en degerli secimler" basligi dogru sozu
+   soylemeli ve maruziyetlileri sona atmak basligi yalanlardi; ustelik v1
+   paritesi de bozulurdu. Satir yalnizca GERI CEKILIR: o maca ikinci kupon
+   acilamadigi icin bir aksiyon degildir, goz kendiliginden acilabilir
+   olana gider.
+
+   KORLESTIRME YOK: metin `--text-muted`a duser (koyu zeminde AA'yi gecen
+   token, §10), `opacity` ile solundurulmaz — deger okunur kalmali. Rozet
+   ve arma hafif geri ceker; EV rozeti yesil KALIR ama yumusar (§3.2:
+   yesil pozitif EV'nin isaretidir, secim burada da pozitif). */
+tbody tr.maruz td { color: var(--text-muted); }
+tbody tr.maruz .arma, tbody tr.maruz .tmark { opacity: .6; }
+tbody tr.maruz .odds { color: var(--text-secondary); }
+tbody tr.maruz .ev-rozet {
+  background: rgba(0, 230, 118, .07); color: rgba(0, 230, 118, .72);
+}
+/* SECILI satir geri cekilmez: kullanici onu bilerek acmistir ve detay
+   panelinde maruziyet sebebi zaten yaziyor. */
+tbody tr.maruz.secili td { color: var(--text-secondary); }
+
+/* ---------- Sonuclar: model isabet glifi (2026-08-15) ----------
+   `.pozitif` / `.negatif` bu BAGLAMDA hic tanimli degildi (mevcut tanimlar
+   `.kpi-pozitif` ve `.d-satir .deger.pozitif`, ikisi de tabloya inmez), yani
+   ✓/✕ sessizce `tbody td` rengini aliyordu — deponun DORT kez olctugu
+   "tanimsiz sinif = sessiz hata" sinifinin (--text-primary, .sag, .odds)
+   yenisi.
+   ✕ KIRMIZI DEGIL: §3.2 kirmiziyi "kayip, hata, yuksek risk"e ayirir, oysa
+   %51 verilen bir secimin tutmamasi BEKLENEN sonuctur — hata degil. Ustelik
+   o satirin kupon ayagi baska bir markette (totals) KAZANMIS olabilir;
+   kirmizi ✕ kaybedilmemis bir kuponu kaybetmis gosterirdi. Anlami zaten
+   glifin KENDISI ve `title` tasiyor, renk yalnizca taramayi kolaylastirir. */
+.tablo-sar .pozitif { color: var(--positive); }
+.tablo-sar .negatif { color: var(--text-muted); }
+
+/* ---------- Sonuclar: NOTR satir rozeti (2026-08-15) ----------
+   `.rozet-maruz` ile AYNI geometri, FARKLI anlam. Ilk yazimda "KUPON · N
+   ayak" rozeti de `.rozet-maruz` kullaniyordu ve o sinif tanimi geregi
+   `color: var(--warning)`: MARUZIYET UYARISI icin yapilmis. Sonuclar
+   sayfasi GECMIS maclari gosterir, yani "bu maca kupon acmistim" bir
+   uyari degil NOTR bir baglamdir — ustelik canlida sonucun tersi oldu:
+   dokuz satirin sekizi turuncu yanip sistemin DOGRU calistigi satirlari
+   sorunluymus gibi gosterdi (§3.2 "renk semantik gorevinin disinda
+   kullanilmaz"). Uyari rengi `.rozet-maruz`da KALIR (olasi ikiz gercekten
+   bir uyaridir). */
+.rozet-not {
+  margin-left: 6px; font-size: 10.5px; font-family: var(--font-mono);
+  color: var(--text-secondary); border: 1px solid var(--border);
+  border-radius: 5px; padding: 1px 5px; white-space: nowrap;
+}
+
+/* ---------- Benzer oranlı geçmiş maçlar (2026-08-30) ----------
+   En sık skorlar: tablo değil tek satırlık mono dizi — blok maç
+   detayında da yaşar, hafif kalmalı. `.soluk` "diğer" payı içindir
+   (muted, ama satırın dilinde). */
+.skor-frekans {
+  display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: baseline;
+  margin-top: 10px; font-size: 12.5px;
+}
+.skor-frekans .etiket { font-size: 11.5px; color: var(--text-muted); }
+.skor-frekans .soluk { color: var(--text-muted); }
+
+/* Oran arama formu: `.alan` varsayılanı esner (flex 1 1) ve üç oran
+   kutusu 1900px'te ~500px'lik dev kutulara yayılıyordu (ekran görüntüsü
+   bulgusu). Kutu tek bir ORAN taşır — 220px yeter; küçülme serbest
+   (mobil wrap aynı kalır). */
+.arama-form > .alan { flex: 0 1 220px; }
+
+/* ---------- Sonuclar: skor hucresi (2026-08-15) ----------
+   Skor bu tablonun ANA sayisidir (§7.6 "sayisal kolonlar saga hizali,
+   mono"); satirin geri kalanindan bir tik agir yazilir ki goz once ona
+   gitsin. Celiskili skorda IKI deger birden yazildigi icin hucre
+   sarmamali — yoksa satir yuksekligi o satirda ziplar. */
+.skor-hucre { font-weight: 600; font-size: 13px; white-space: nowrap; }
+/* Celiski durumunda iki deger yan yana durur ve uyari rengini `.uyari-metin`
+   tasir; buradaki agirlik onu ezmemeli. */
+.skor-hucre .uyari-metin { font-weight: 500; }
+
+/* ---------- Sonuclar mac detayi: skor tahtasi + donem secici + kiyas
+   (2026-09-06, Hakan: Sofascore "TUMU / 1. / 2." ornek). Renk dili §3.2:
+   cyan = onde olan taraf (ana seri), gri = digeri, esitlikte ikisi gri;
+   §7.7 cubuk 5px; skor §3.3 "buyuk para/oran" bandinda (28px mono). ---------- */
+.skor-tahta {
+  display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;
+  gap: 12px; padding: 6px 0 8px;
+}
+.st-takim {
+  display: flex; align-items: center; gap: 10px; min-width: 0;
+  font-weight: 600; font-size: 14px;
+}
+.st-takim.sag { justify-content: flex-end; text-align: right; }
+.st-ad { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.st-orta { text-align: center; min-width: 96px; }
+.st-skor {
+  font-family: var(--font-mono); font-size: 28px; font-weight: 700;
+  line-height: 1.1; letter-spacing: .02em; color: var(--text);
+}
+.st-alt { font-family: var(--font-mono); font-size: 11.5px; margin-top: 4px; }
+.st-meta { font-size: 11.5px; margin: 0 0 12px; }
+.donem-secici { margin: 4px 0 8px; }
+.kiyas { padding: 8px 0; border-bottom: 1px solid var(--border); }
+.kiyas:last-child { border-bottom: 0; }
+.kiyas-ust { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.kiyas-ad { flex: 1 1 auto; text-align: center; font-size: 11.5px; color: var(--text-secondary); }
+.kiyas-deger { flex: 0 0 auto; min-width: 44px; font-size: 13px; color: var(--text); }
+.kiyas-deger:last-child { text-align: right; }
+.kiyas-deger.one { color: var(--primary); font-weight: 700; }
+.kiyas-deger.muted { color: var(--text-muted); }
+.kiyas-barlar { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 6px; }
+.kiyas-bar {
+  display: flex; height: 5px; border-radius: 999px; background: #0e1316;
+  overflow: hidden;
+}
+.kiyas-bar.sol { justify-content: flex-end; }
+.kiyas-dolgu { display: block; height: 100%; border-radius: 999px; background: var(--border-strong); }
+.kiyas-dolgu.one { background: var(--primary); }
+/* Kart kutulari (Sonuclar tablosu): sari kutu + sari sayi, kirmizi kutu +
+   kirmizi sayi. Ikon rengi palet tokenlari (turuncu/kirmizi, §3.1); renk
+   TEK BASINA anlam tasimaz (§3.2) — gorunmez "sari"/"kirmizi" metni ve
+   hucre title'i eslik eder. Sari kutu 2026-09-06 aksami eklendi: yalniz
+   kirmizinin kutusu varken "2-1 ▮1-0" hucresi okunmuyordu (Hakan sordu). */
+.kart-sari { display: inline-flex; align-items: center; gap: 4px; }
+.kart-kirmizi { display: inline-flex; align-items: center; gap: 4px; margin-left: 7px; color: var(--negative); }
+.kart-ikon { display: inline-block; width: 7px; height: 10px; border-radius: 1.5px; background: var(--negative); }
+.kart-ikon.sari { background: var(--warning); }
+@media (max-width: 640px) {
+  .skor-tahta { grid-template-columns: 1fr; gap: 6px; text-align: center; }
+  .st-takim, .st-takim.sag { justify-content: center; text-align: center; }
+  .st-skor { font-size: 24px; }
+}

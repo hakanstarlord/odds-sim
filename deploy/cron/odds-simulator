@@ -1,0 +1,25 @@
+# Odds Simulator zamanlamalari (sunucu saati Europe/Istanbul)
+# Kurulum: sudo install -m 0644 -o root -g root \
+#   deploy/cron/odds-simulator /etc/cron.d/odds-simulator
+#
+# KULLANICI = odds-panel (servis kullanicisi). 2026-08-01'e kadar 'deploy'du;
+# guvenlik turunda data/ dizini odds-panel:0700'e gectigi icin cron'un da o
+# kullaniciya alinmasi ZORUNLU oldu — aksi halde daily ve fetch-closing
+# veritabanini, is kilidini ve gunluk dosyasini acamaz ve SESSIZCE oler
+# (panel ayakta kaldigi icin ariza gunlerce fark edilmez). deploy_uzak.sh
+# icindeki verify_cron_user bu dosyayi okuyup uyusmazlikta dagitimi durdurur.
+#
+# odds-panel girissiz (nologin) bir kullanicidir; cron.d /bin/sh kullandigi
+# icin bu sorun degildir.
+SHELL=/bin/sh
+PATH=/usr/local/bin:/usr/bin:/bin
+# Dilim SABITLENIR (M7): zaman.LOCAL_TZ is mantigini besler (rutin
+# ufkunun gun sinirlari, 'bugunun maclari'). Sistem dilimi zaten
+# Europe/Istanbul, yani ZAMANLAMA DEGISMEZ — degisen, dilimin
+# sessizce kayamamasi. (Zamanlamayi CRON_TZ belirler, TZ degil.)
+TZ=Europe/Istanbul
+
+# Sabah rutini: oran cek + gecmis tazele + sonuc isle + tahmin + kagit kupon
+0 9 * * * odds-panel cd /opt/odds_simulator/current && venv/bin/python -m odds_sim.cli daily >> data/daily.log 2>&1
+# CLV kapanis referansi: acik kuponlu, 2 saat icinde baslayacak maclarin ligleri
+*/30 12-23 * * * odds-panel cd /opt/odds_simulator/current && venv/bin/python -m odds_sim.cli fetch-closing --window-hours 2 >> data/closing.log 2>&1

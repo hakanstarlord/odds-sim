@@ -1,0 +1,12 @@
+node_modules/
+dist/
+# scripts/build_webui.py'nin yazdigi tazelik damgasi. Izlenmez, ama
+# build_deploy_artifact._clean_worktree agaci --untracked-files=all ile
+# denetledigi icin burada yok sayilmasi ZORUNLUDUR (yoksa build'den sonraki
+# HER dagitim "agac temiz degil" diye duserdi).
+.build_stamp.json
+# `npx tsc -b` artigi (normal akis `tsc --noEmit` kullanir ve uretmez) —
+# 2026-08-30'da elle tip kontrolu bunu birakti ve ayni temiz-agac kurali
+# yuzunden dagitimi dusururdu; yok sayilmasi .build_stamp.json ile ayni
+# gerekce.
+tsconfig.tsbuildinfo

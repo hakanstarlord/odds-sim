@@ -1,0 +1,26 @@
+# I-02 lint yapilandirmasi (2026-07-31). Kural seti BILEREK dar: E4/E7/E9
+# (sozdizimi-sinifi hatalar) + F (tanimsiz ad, kullanilmayan import/degisken
+# — gercek hata sinifi) + S (bandit/guvenlik; SEC turunda eklendi). Import
+# siralamasi (I) ve stil kurallari bilerek DISARIDA: ~13k satirlik yerlesik
+# kodda churn uretir, hata yakalamaz. Kapsam genisletme ayri karardir.
+line-length = 100
+target-version = "py312"
+
+[lint]
+select = ["E4", "E7", "E9", "F", "S"]
+# S608'in 16 eslesmesi sabit tablo izin listeleri veya yalniz placeholder
+# sayisi ureten sorgulardir; kullanici girdisi SQL metnine girmez.
+# SAYI KODLA BIRLIKTE BUYUR — 2026-08-14 incelemesinde 10 yaziyordu ama
+# gercek 13'tu; 2026-08-15'te H2/M1 sorgulariyla 16 oldu. Yeni bir eslesme
+# eklendiginde f-string'e SADECE placeholder ("?" tekrari) ya da sabit ad
+# girdigi tek tek dogrulanmali; degistirmeden sayiyi guncellemek yasak.
+ignore = ["S608"]
+
+[lint.per-file-ignores]
+# arastirma betikleri sys.path kurulumundan SONRA import eder (bilincli).
+# S101: arastirma assert'leri kosum on-kosulu belgeleyen oz-denetimdir
+# (tests/* ile ayni sinif) — uretim guvenlik siniri degildir; betikler
+# uretimden import edilmez (Codex incelemesi CI-01, 2026-08-08 karari).
+"arastirma/*" = ["E402", "S101"]
+# Test assert'leri guvenlik siniri degil, dogrulama mekanizmasidir.
+"tests/*" = ["S101", "S105", "S603", "S607"]

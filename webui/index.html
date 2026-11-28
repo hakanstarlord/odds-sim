@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark" />
+    <!-- Favicon (2026-09-05, Hakan: "adres cubuguna logomuzu ekleyelim").
+         Kaynak assets/logo.png (1024x1024); boyutlar PIL ile uretildi ve
+         webui/public'te izlenir. Yollar /v2/ ile MUTLAK: SPA /v2 altinda
+         yasar (vite base), Caddy /v2/* -> dist. Kok /favicon.ico Caddy'de
+         404'tur ve bilerek oyle — link etiketi varken tarayici onu istemez.
+         tests/test_deploy_artifact.py link <-> dosya eslesmesini kilitler. -->
+    <link rel="icon" type="image/png" sizes="32x32" href="/v2/favicon-32.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/v2/favicon-192.png" />
+    <link rel="icon" href="/v2/favicon.ico" sizes="any" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/v2/apple-touch-icon.png" />
+    <meta name="theme-color" content="#0B0E11" />
+    <title>Odds Simulator</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

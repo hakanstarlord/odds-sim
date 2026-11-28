@@ -1,0 +1,31 @@
+version: 2
+updates:
+  - package-ecosystem: pip
+    directory: "/"
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 3
+  # npm 2026-09-03'te eklendi (Hakan karari; bosluk 2026-08-24 taramasinda
+  # olculmustu). Risk yuzeyi BUILD-TIME: uretim sunucusunda Node yok, kilidi
+  # OSV zaten her CI kosumunda tariyor (scripts/osv_scan_npm.py) — eklenen sey
+  # tespit degil OTOMATIK GUNCELLEME PR'idir. pip'ten fark: dependabot npm'de
+  # package.json + package-lock.json'i BIRLIKTE gunceller ve CI `npm ci` ile
+  # kilitten kurdugu icin PR CI'i yeni surumu GERCEKTEN sinar ("sahte yesil"
+  # sinifi burada yok). Gurultu kaygisi karar kaydinda: minor+patch tek PR'da
+  # gruplanir, major'lar ayri gelir.
+  - package-ecosystem: npm
+    directory: "/webui"
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      npm-minor-patch:
+        applies-to: version-updates
+        update-types:
+          - "minor"
+          - "patch"

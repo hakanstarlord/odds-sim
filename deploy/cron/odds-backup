@@ -1,0 +1,6 @@
+# OPS-01 off-host yedek (Backblaze B2, restic). Kurulum: OPS01_OTURUM_NOTU.md
+# 09:40: gunluk yedek — daily'nin (09:00) ardina, fetch-closing penceresinden
+# (12-23) once. Pazar 10:10: saklama budamasi (7 gunluk/4 haftalik/6 aylik).
+# odds-panel kullanicisi: data'nin sahibi, root gerekmez (K-01 ilkesi).
+40 9 * * * odds-panel /usr/local/bin/odds-backup >> /opt/odds_simulator/data/backup.log 2>&1
+10 10 * * 0 odds-panel /usr/local/bin/odds-backup prune >> /opt/odds_simulator/data/backup.log 2>&1

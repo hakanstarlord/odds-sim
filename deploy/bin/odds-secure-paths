@@ -1,0 +1,238 @@
+#!/usr/bin/env python3
+"""Paylasilan yollarin sahiplik/izin sertlestirmesi. ARGUMAN ALMAZ.
+
+SEC-01 (Codex 2026-08-08, uc turda da tek KRITIK bulgu): onceki bash surum
+"once symlink degil mi diye bak, SONRA ayni yol adina chown/chmod uygula"
+deseniyle calisiyordu — kontrol ile kullanim arasindaki pencerede deploy
+kullanicisi (kok dizine yazabildigi icin: current/PREVIOUS/kilit) data'yi
+/etc'ye isaret eden bir symlink'le degistirebilir, root'un chown'u hedefi
+izleyip host sahipligini bozabilirdi (TOCTOU -> yetki yukseltme).
+
+Bu surum YOL ADI KULLANMAZ:
+- Dizin agacina bilesen bilesen O_NOFOLLOW|O_DIRECTORY + dir_fd ile inilir.
+  Symlink'e rastlanan AN acilis cekirdekce reddedilir (ELOOP) — kontrol ile
+  kullanim TEK atomik islemdir, arada pencere yoktur.
+- Sahiplik/izin ACIK dosya tanimlayicisi uzerinden fchown/fchmod ile
+  uygulanir; acilistan sonra yol adi bir daha cozulmez.
+- Birden fazla baglantisi (hardlink) olan dosya reddedilir. Ubuntu'nun
+  fs.protected_hardlinks=1 varsayilani zaten deploy'un sahibi olmadigi
+  dosyaya hardlink kurmasini engeller; oturum testi bunu ayrica dogrular
+  (deploy/bin/sec01_saldiri_testi.py).
+
+NEDEN SARMALAYICI + ARGUMANSIZ (bash surumden degismedi): sudo, arguman
+kaliplarini FNM_PATHNAME'siz tek fnmatch'e sokar (sudoers(5) uyarisi) —
+argumansiz sarmalayici o yuzeyi tumden kaldirir; sudoers'ta tek satir,
+hic wildcard yok. Sozlesme calisma zamaninda zorlanir.
+
+Kurulum (root):
+  install -m 0755 -o root -g root deploy/bin/odds-secure-paths /usr/local/sbin/
+
+Testler: tests/test_secure_paths.py (ayricaliksiz sandbox, CI'da kosar) +
+deploy/bin/sec01_saldiri_testi.py (sunucuda root ile — SEC-01 kapanis
+kaniti: kotu niyetli symlink/hardlink senaryolari reddedilmeli).
+"""
+from __future__ import annotations
+
+import os
+import stat
+import sys
+
+ROOT = "/opt/odds_simulator"
+SERVICE_USER = "odds-panel"
+SERVICE_GROUP = "odds-panel"
+
+
+# data/ altinda sertlestirmeden MUAF tutulacak adlar. BUGUN BOS ve bu
+# bilinclidir: 2026-08-26'da data/ birinci seviyesinin TAMAMI olculdu ve
+# baska kullanicinin isi olan tek dosya yok — cron odds-panel olarak kosar
+# (/etc/cron.d/odds-simulator), deploy'un kilidi data'da DEGIL kokte
+# (.deploy.lock), data/'daki alti joblock dosyasinin altisi da zaten
+# odds-panel:odds-panel 0600.
+_DATA_MUAF: frozenset[str] = frozenset()
+
+
+def _data_dosyasi_mi(name: str) -> bool:
+    """data/ birinci seviyesindeki HER normal dosya sertlestirilir.
+
+    2026-08-26'ya kadar burada bir BEYAZ LISTE vardi ('.db'/'.bak' ad icinde,
+    '.log'/'.jsonl' sonda) ve fail-OPEN idi: listede olmayan her yeni dosya
+    SESSIZCE korumasiz kaliyordu. Olculen bedeli somut — roi_results.csv
+    (KANONIK ROI defteri), roi_calib.csv, Matches_ext.csv 0644; loo_olcum.csv
+    ve backup_state.json 0664 (sonuncusu HMAC anahtarinin parmak izini tasir).
+    Ayni hata sinifi yedek betiginde 2026-08-18'de tam tersine cevrilmisti
+    ("unutmak = kayip" yerine "unutmak = kapsam"); burada da oyle yapildi.
+    Muafiyet artik ACIK (_DATA_MUAF) ve bugun bostur.
+
+    NOT: koruma bugun ZATEN dizin seviyesinde duruyor (data/ 0700) — bu
+    derinlemesine savunmadir, tek hat degil. Ama 2026-08-26'da migration
+    yedeginin umask yuzunden 0644 dogdugu gorulunce, dosya seviyesinin de
+    kapatilmasi gerektigi olculdu."""
+    return name not in _DATA_MUAF
+
+
+def _env_dosyasi_mi(name: str) -> bool:
+    """Kok dizindeki sir dosyalari: '.env' ve '.env.bak-*' turevleri.
+
+    '.env' asagida AYRICA ve ACIKCA sertlestirilir (yoksa yuksek sesle
+    duser — istenen davranis). Bu suzgec YEDEKLERI kapsar: 2026-08-24'te
+    .env.bak-20260807 0644 deploy:deploy bulundu ve icinde GUNCEL
+    API_FOOTBALL_KEY vardi; elle 0600'e cekildi ama sahipligi deploy'da
+    kaldi. Kardesi (.env.bak-apikey-*) anahtar rotasyon yardimcisi
+    tarafindan dogru sekilde root:servis 0640 yaratilmisti — yani hedef
+    durum belliydi, eksik olan onu ZORLAYAN kuraldi.
+    Desen DAR tutulur: '.deploy.lock', 'PREVIOUS', 'ONCEKI', 'RELEASE'
+    gibi kok dosyalari deploy'undur ve DOKUNULMAZ."""
+    return name == ".env" or name.startswith(".env.")
+
+
+class SecurePathError(RuntimeError):
+    """Yol guvenli acilamadi (symlink / tip / hardlink ihlali)."""
+
+
+def _open_at(parent_fd: int | None, name: str, *, directory: bool) -> int:
+    flags = os.O_RDONLY | os.O_NOFOLLOW
+    if directory:
+        flags |= os.O_DIRECTORY
+    try:
+        return os.open(name, flags, dir_fd=parent_fd)
+    except OSError as exc:
+        # ELOOP = symlink'e rastlandi (saldiri isareti olabilir); ENOENT/
+        # ENOTDIR = beklenen agac bozuk. Hepsi ayni sonuca cikar: DOKUNMA.
+        raise SecurePathError(
+            f"guvenli acilamadi: {name!r} ({exc.strerror})") from exc
+
+
+def _walk_root(root: str) -> int:
+    """Kok dizine '/'ten bilesen bilesen NOFOLLOW inip fd dondurur."""
+    parts = [p for p in root.split("/") if p]
+    fd = os.open("/", os.O_RDONLY | os.O_DIRECTORY)
+    try:
+        for part in parts:
+            yeni = _open_at(fd, part, directory=True)
+            os.close(fd)
+            fd = yeni
+        return fd
+    except SecurePathError:
+        os.close(fd)
+        raise
+
+
+def _secure_file(parent_fd: int, name: str, uid: int, gid: int,
+                 mode: int) -> None:
+    fd = _open_at(parent_fd, name, directory=False)
+    try:
+        st = os.fstat(fd)
+        if not stat.S_ISREG(st.st_mode):
+            raise SecurePathError(f"{name!r} normal dosya degil")
+        if st.st_nlink > 1:
+            raise SecurePathError(
+                f"{name!r} birden fazla baglanti tasiyor (hardlink) — "
+                "sertlestirme baska bir dosyayi da etkilerdi, reddedildi")
+        os.fchown(fd, uid, gid)
+        os.fchmod(fd, mode)
+    finally:
+        os.close(fd)
+
+
+def _secure_dir(parent_fd: int, name: str, mode: int,
+                uid: int | None = None, gid: int | None = None) -> int:
+    """Dizini NOFOLLOW acar, sahiplik/izni fd uzerinden uygular; fd'yi
+    ACIK dondurur (cagiran icini gezip kapatir)."""
+    fd = _open_at(parent_fd, name, directory=True)
+    try:
+        if uid is not None and gid is not None:
+            os.fchown(fd, uid, gid)
+        os.fchmod(fd, mode)
+        return fd
+    except OSError:
+        os.close(fd)
+        raise
+
+
+def harden(root: str = ROOT, *, service_uid: int, service_gid: int,
+           root_uid: int = 0) -> None:
+    """Sertlestirme kurallari (bash surumle AYNI hedef durum):
+    KOK dizin -> 0755 (sahiplik DEGISMEZ: deploy release/current yazar).
+    777 canliyi 2026-08-08'e kadar DUNYAYA YAZILABILIR birakmisti; boyle
+    bir kokte SEC-01 saldirisi deploy hesabi olmadan da kurulabilir. Mod
+    burada zorlanir ki elle duzeltme yeni kurulumda/felaket kurtarmada
+    kaybolmasin (idempotent; her dagitimda kosar).
+    .env, .env.bak-* ve .streamlit/secrets.toml -> root:servis 0640
+    (uygulama OKUR, degistiremez); .streamlit dizini 0711 (sahiplik
+    degismez); data -> servis:servis 0700; data/ birinci seviyesindeki
+    TUM normal dosyalar -> servis:servis 0600 (muafiyet _DATA_MUAF'ta,
+    bugun bos). Sahiplik de zorlanir, yalniz izin degil: 2026-08-26'da
+    roi_results.csv gibi kanit defterleri deploy:deploy 0644 bulundu ve
+    duz bir chmod 0600 servisin OKUMASINI kirardi — dogru sira
+    chown-sonra-chmod'dur ve _secure_file zaten oyle yapar."""
+    root_fd = _walk_root(root)
+    try:
+        os.fchmod(root_fd, 0o755)
+        _secure_file(root_fd, ".env", root_uid, service_gid, 0o640)
+        # .env YEDEKLERI de ayni kurala tabi (sirri aynen tasirlar).
+        # .env'in KENDISI yukarida acikca sertlestirildi: eksikse yuksek
+        # sesle duser; buradaki tarama sessizdir ve yalniz EK dosyalari
+        # kapsar (idempotent, .env'i ikinci kez islemek zararsiz).
+        with os.scandir(root_fd) as kok_girdileri:
+            for entry in kok_girdileri:
+                if not entry.is_file(follow_symlinks=False):
+                    continue
+                if not _env_dosyasi_mi(entry.name):
+                    continue
+                _secure_file(root_fd, entry.name,
+                             root_uid, service_gid, 0o640)
+        st_fd = _secure_dir(root_fd, ".streamlit", 0o711)
+        try:
+            _secure_file(st_fd, "secrets.toml", root_uid, service_gid, 0o640)
+        finally:
+            os.close(st_fd)
+        data_fd = _secure_dir(root_fd, "data", 0o700,
+                              service_uid, service_gid)
+        try:
+            with os.scandir(data_fd) as entries:
+                for entry in entries:
+                    if not entry.is_file(follow_symlinks=False):
+                        continue  # alt dizin/symlink: bash -maxdepth 1 -type f
+                    if not _data_dosyasi_mi(entry.name):
+                        continue
+                    _secure_file(data_fd, entry.name,
+                                 service_uid, service_gid, 0o600)
+        finally:
+            os.close(data_fd)
+    finally:
+        os.close(root_fd)
+
+
+def _servis_kimlikleri() -> tuple[int, int]:
+    import grp
+    import pwd
+    try:
+        pw = pwd.getpwnam(SERVICE_USER)
+        gr = grp.getgrnam(SERVICE_GROUP)
+    except KeyError as exc:
+        raise SecurePathError(
+            f"{SERVICE_USER}/{SERVICE_GROUP} kullanici/grubu yok") from exc
+    return pw.pw_uid, gr.gr_gid
+
+
+def main(argv: list[str]) -> int:
+    # Sozlesme CALISMA ZAMANINDA zorlanir: sudoers argumansiz yetkilendirdigi
+    # icin beklenmedik arguman ya yanlis kurulum ya kotuye kullanimdir.
+    if len(argv) != 1:
+        print("HATA: bu betik arguman almaz", file=sys.stderr)
+        return 2
+    if os.name != "posix" or os.geteuid() != 0:
+        print("HATA: root gerekir", file=sys.stderr)
+        return 1
+    try:
+        uid, gid = _servis_kimlikleri()
+        harden(service_uid=uid, service_gid=gid)
+    except SecurePathError as exc:
+        print(f"HATA: {exc}", file=sys.stderr)
+        return 1
+    print("odds-secure-paths: tamam")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv))

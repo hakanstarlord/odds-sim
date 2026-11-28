@@ -1,0 +1,52 @@
+# Odds Simulator dagitim kullanicisinin sudo yetkileri (K-01 + guvenlik turu).
+# Kurulum: sudo install -m 0440 -o root -g root \
+#   deploy/sudoers.d/odds-deploy /etc/sudoers.d/odds-deploy
+#   sudo visudo -c        # SOZDIZIMI DOGRULAMASI SART (bozuk dosya sudo'yu kilitler)
+#   sudo -l -U deploy     # gercekten neye izin verildigini GOR
+#
+# NEDEN: 2026-07-31'e kadar tek satir yetiyordu ('systemctl restart odds-panel').
+# Guvenlik turu deploy_uzak.sh'e sahiplik/izin sertlestirmesi ve servis
+# kullanicisi adina saglik kanaryasi ekledi. 'NOPASSWD: ALL' ile genisletmek
+# sertlestirmenin tersidir: deploy kullanicisi fiilen root olur.
+#
+# ARGUMAN WILDCARD'I YOK — VE OLMAMALI. sudo, arguman kaliplarini
+# FNM_PATHNAME'siz TEK bir fnmatch'e sokar (sudoers(5) bunu uyari olarak
+# yazar), yani `/usr/bin/find /opt/... -type f *` gibi bir satir
+# `-exec /bin/sh \;` ile PAROLASIZ ROOT verir; `/usr/bin/awk -F= * dosya` da
+# `BEGIN{system("/bin/sh")}` ile ayni sonucu verir. Bu dosyanin ilk halinde
+# tam olarak bu iki satir vardi (2026-08-01 denetim bulgusu). Cozum yamamak
+# degil kaldirmak oldu: degisken argumanli isler ARGUMANSIZ, root'a ait
+# sarmalayicilara tasindi (deploy/bin/*), sudoers yalniz onlari yetkilendirir.
+
+Defaults:deploy !requiretty
+
+# --- servis ---
+# v1 (Streamlit) birimi odds-panel 2026-09-02'de kaldirildi; 'restart
+# odds-panel' ve 'is-active odds-panel' kurallari da kalkti.
+# Panel v2 API (ADR-001). Dagitim `current` symlink'ini cevirdikten SONRA bu
+# servisi de yeniden baslatmak ZORUNDA: systemd ExecStart/WorkingDirectory'yi
+# exec aninda cozer, yani symlink swing KOSAN surece etki etmez ve surec eski
+# release'i bellekte tutar (o release 5-surum penceresinden dusunce SILINIR).
+# 'stop' ise v2 ONCESI bir surume rollback'te gerekir: surec bayat/silinmis
+# kodla ayakta kalmasin. SABIT arguman, wildcard YOK. DIKKAT: cagiran taraf
+# birim adini BIREBIR 'odds-api' yazmali — 'odds-api.service' yazilirsa
+# sudo'nun argv karsilastirmasi TUTMAZ ve parola sorar.
+deploy ALL=(root) NOPASSWD: /usr/bin/systemctl restart odds-api
+deploy ALL=(root) NOPASSWD: /usr/bin/systemctl stop odds-api
+deploy ALL=(root) NOPASSWD: /usr/bin/systemctl is-active caddy
+
+# --- argumansiz sarmalayicilar (deploy/bin/, /usr/local/sbin'e kurulur) ---
+# odds-secure-paths: .env / secrets.toml / data sahiplik+izin sertlestirmesi
+# odds-panel-host:   /etc/odds-panel.env icinden yalniz dogrulanmis hostname
+deploy ALL=(root) NOPASSWD: /usr/local/sbin/odds-secure-paths
+deploy ALL=(root) NOPASSWD: /usr/local/sbin/odds-panel-host
+
+# --- servis kullanicisi adina kanarya ve ortam denetimi ---
+# Bunlar (root) DEGIL (odds-panel) hedeflidir. Argumansiz olmalari bir
+# yetki YUKSELMESI degildir: deploy zaten odds-panel'in kosturdugu KODU
+# yayinlayan kullanicidir, yani o kullanici adina kod calistirabilmesi
+# rolunun dogal parcasidir. root'a giden hicbir yol acmaz.
+deploy ALL=(odds-panel) NOPASSWD: /opt/odds_simulator/venv/bin/python
+deploy ALL=(odds-panel) NOPASSWD: /opt/odds_simulator/venvs/*/bin/python
+deploy ALL=(odds-panel) NOPASSWD: /usr/bin/env
+deploy ALL=(odds-panel) NOPASSWD: /usr/bin/test

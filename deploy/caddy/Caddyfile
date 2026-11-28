@@ -1,0 +1,78 @@
+# Odds panel Caddy sablonu (v1/Streamlit 2026-09-02'de emekliye ayrildi;
+# bu dosya o gunden beri ANA sablondur). Kurulum ROOT'la: canli
+# /etc/caddy/Caddyfile baska site bloklari da tasiyabilir; yalniz odds blogu
+# bu sablondan gelir, diger bloklara dokunulmaz (kurulum notlari
+# acik kopyada yer almaz).
+#
+# Eski (v1'li) sablondan FARKLARI:
+#   * /v1/* , /auth/* , /oauth2callback* bloklari YOK (Streamlit yok);
+#   * 8501'e giden catch-all YOK — eslesmeyen her yol ACIK 404'tur. Bu
+#     bilincli: Caddy'nin ortulu bos-200'u dagitim saglik kapisinin
+#     "v1 gercekten kapali mi" olcumunu (/v1/, /auth/login,
+#     /_stcore/health -> 404; deploy_uzak.sh health(), V1_BAYRAK) kor
+#     birakirdi;
+#   * 'route' + VPN duvari ILK direktif kurali AYNEN (bkz. ana sablonun
+#     "NEDEN HER SEY 'route' ICINDE" notu — 2026-08-10'da olculdu).
+#
+# YOL DAGILIMI:
+#   /          -> 302 /v2/
+#   /api/*     -> 127.0.0.1:8502   panel v2 API + v2 OIDC (/api/auth/*)
+#   /v2/*      -> current/webui/dist statik SPA (Vite base=/v2/)
+#   digerleri  -> 404
+#
+# KIMLIK DOGRULAMA CADDY'DE DEGILDIR: FastAPI + Authlib (odds_sim/panel_auth.py).
+# Buraya basicauth/forward_auth/OIDC EKLENMEZ.
+https://{$ODDS_PANEL_HOST} {
+    tls {$ODDS_TLS_CERT} {$ODDS_TLS_KEY}
+
+    header {
+        Strict-Transport-Security "max-age=31536000; includeSubDomains"
+        X-Content-Type-Options "nosniff"
+        Referrer-Policy "no-referrer"
+        Permissions-Policy "camera=(), microphone=(), geolocation=()"
+        -Server
+    }
+
+    log {
+        output file /var/log/caddy/odds-panel-access.log {
+            roll_size 10MiB
+            roll_keep 10
+        }
+        format json
+    }
+
+    @outside_vpn not remote_ip 10.0.0.0/24 127.0.0.0/8 ::1
+
+    route {
+        respond @outside_vpn 403
+
+        # '/v2' (sondaki egik cizgisiz) tek basina catch-all'a duserdi;
+        # SPA'nin goreli varlik yollari da bozulurdu.
+        redir /v2 /v2/ 301
+
+        handle /api/* {
+            reverse_proxy 127.0.0.1:8502
+        }
+
+        # 'handle' + 'uri strip_prefix', 'handle_path' yerine BILEREK: iki
+        # direktif ayri gruplarda siralanir, ayni grupta kalmak siranin
+        # okundugu gibi olmasini garantiler.
+        handle /v2/* {
+            root * /opt/odds_simulator/current/webui/dist
+            uri strip_prefix /v2
+            # SPA derin baglantisi: /v2/?lig=..&mac=.. ve gelecekteki tum
+            # istemci-tarafi yollar index.html'e duser.
+            try_files {path} /index.html
+            file_server
+        }
+
+        @kok expression {http.request.uri.path} == '/'
+        redir @kok /v2/ 302
+
+        # v1 yollari (/v1/*, /auth/*, /oauth2callback*, /_stcore/*, /static/*)
+        # dahil eslesmeyen HER SEY: acik 404. Ortulu bos-200 YOK.
+        handle {
+            respond 404
+        }
+    }
+}

@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# /etc/odds-panel.env icindeki ODDS_PANEL_HOST degerini basar. ARGUMAN ALMAZ.
+#
+# NEDEN SARMALAYICI: eskiden deploy_uzak.sh `sudo awk -F= '...' /etc/...`
+# cagiriyordu ve sudoers kurali arguman wildcard'i icermek zorundaydi. awk
+# programi bir argumandir; wildcard'li kural `BEGIN{system("/bin/sh")}` ile
+# PAROLASIZ ROOT verir. Argumansiz sarmalayici o yuzeyi kaldirir.
+#
+# Kurulum (root):
+#   install -m 0755 -o root -g root deploy/bin/odds-panel-host /usr/local/sbin/
+set -euo pipefail
+
+# Sozlesme CALISMA ZAMANINDA zorlanir (bkz. odds-secure-paths).
+[[ $# -eq 0 ]] || { echo "HATA: bu betik arguman almaz" >&2; exit 2; }
+
+ENV_FILE=/etc/odds-panel.env
+[[ -f "$ENV_FILE" && ! -L "$ENV_FILE" ]] || {
+  echo "HATA: $ENV_FILE normal dosya degil" >&2; exit 1; }
+
+host=$(awk -F= '$1 == "ODDS_PANEL_HOST" {print $2}' "$ENV_FILE" | tr -d '\r\n')
+# Cagirana yalniz DOGRULANMIS bir hostname doner; dosyanin geri kalani sizmaz.
+[[ "$host" =~ ^[A-Za-z0-9][A-Za-z0-9.-]+$ ]] || {
+  echo "HATA: ODDS_PANEL_HOST gecersiz veya yok" >&2; exit 1; }
+printf '%s\n' "$host"

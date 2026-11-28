@@ -1,0 +1,94 @@
+[Unit]
+Description=Odds Simulator panel v2 API (FastAPI, loopback 8502)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=odds-panel
+Group=odds-panel
+WorkingDirectory=/opt/odds_simulator/current
+# '-' oneki YOK: .env okunamazsa servis ACILMAMALI. PANEL_ADMIN_EMAILS
+# buradan gelir ve yoklugunda panel fail-closed 503 olur (security.py).
+# SIRLAR YALNIZ BURADAN GECER. Environment= satirlarina sir YAZILMAZ:
+# birim dosyasi dunyaya okunur ve `systemctl show/cat` ciktisinda ekrana
+# gelir (ekran goruntusu paylasma aliskanligiyla birlesince sizinti olur).
+EnvironmentFile=/opt/odds_simulator/.env
+# ProtectHome=true altinda ~ okumasi EACCES verir (2026-08-08 dersi).
+Environment=HOME=/opt/odds_simulator
+Environment=PYTHONDONTWRITEBYTECODE=1
+# IS MANTIGI SAAT DILIMINE BAGLIDIR (M7, 5. bagimsiz inceleme 2026-08-14):
+# odds_sim.zaman.LOCAL_TZ sureci calistiran dilimden turer ve yalnizca
+# GOSTERIM degil KARAR besler — coupon.MAX_HORIZON_DAYS'in gun sinirlari,
+# panel.bugunun_maclari, zaman.local_day_bounds. Dilim sessizce kayarsa
+# (imaj yeniden kurulur, /etc/localtime degisir) rutin BASKA bir pencere
+# oynar ve hicbir kapi bunu gormez. Sistem dilimi zaten Europe/Istanbul;
+# bu satir davranisi degistirmez, SABITLER. Kilit: tests/test_deploy_artifact.py
+Environment=TZ=Europe/Istanbul
+Environment=PANEL_API_PORT=8502
+# OIDC sirlari .streamlit/secrets.toml [auth]'tan okunur. MUTLAK yol
+# VERILIR: aksi halde arama CWD'ye ve Path.home()'a baglanir, okunamayan
+# dosya SESSIZCE bos sozluk doner (panel_auth._streamlit_auth_secrets
+# OSError'u yutar) ve ariza ancak /api/auth/giris'te 503 olarak gorunurdu.
+Environment=PANEL_SECRETS_TOML=/opt/odds_simulator/.streamlit/secrets.toml
+# Yol '/api/auth/callback' — Streamlit'in KENDI '/auth/login' ve
+# '/auth/logout' uclariyla catismasin diye (bkz. panel_auth docstring).
+# Hostname /etc/odds-panel.env'deki ODDS_PANEL_HOST ile AYNI olmalidir.
+Environment=PANEL_OIDC_REDIRECT_URI=https://odds.example.com/api/auth/callback
+# db.py DB_PATH'i modul yuklenirken cozer; release 5-surum penceresinden
+# dusup SILINDIGINDE goreli yol anlamsizlasir. Mutlak yol bu sinifi kapatir.
+Environment=ODDS_DB_PATH=/opt/odds_simulator/data/odds_sim.db
+UMask=0077
+
+# ROLLBACK GUVENLIGI (ADR-001): v2 ONCESI bir surume donuldugunde o
+# release'de ne odds_sim/panel_api.py ne de fastapi iceren bir venv vardir.
+# ExecCondition 1-254 arasi kod donunce systemd birimi ATLAR ve BASARISIZ
+# SAYMAZ — boylece sonsuz restart dongusu ve 'failed' birim olusmaz.
+# /usr/bin/test deterministiktir; `python -c "import fastapi"` alternatifi
+# eksik yorumlayicida exec hatasi davranisina bel baglardi.
+ExecCondition=/usr/bin/test -f /opt/odds_simulator/current/odds_sim/panel_api.py
+ExecCondition=/usr/bin/test -f /opt/odds_simulator/current/venv/lib/python3.12/site-packages/fastapi/__init__.py
+
+# venvs/<sha> gecici dizinde kurulup atomik tasindigi icin konsol
+# betiklerinin shebang'i kirilir (2026-08-08, exec 203). `python -m` ZORUNLU.
+# ASLA import-string + --workers bicimine cevirme: uvicorn.run bir app
+# NESNESI aldigi icin workers>1'i zaten reddeder; import-string'e gecilirse
+# coklu worker mumkun olur ve oturum imzasi surec-ici anahtara duserse
+# giris kirilir.
+ExecStart=/opt/odds_simulator/current/venv/bin/python -m odds_sim.panel_api
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+LockPersonality=true
+RestrictSUIDSGID=true
+RestrictNamespaces=true
+RestrictRealtime=true
+SystemCallArchitectures=native
+# data/ YAZILABILIR OLMAK ZORUNDA, iki sebeple:
+#  (1) SALT OKUR istekte bile: db.connect `PRAGMA journal_mode=WAL` kosar ve
+#      WAL okuyucusu -wal/-shm yan dosyalarina YAZAR — bu satir olmadan her
+#      istek 'readonly database' verir;
+#  (2) 2026-08-12'den beri v1'in TUM mutasyonlari v2'dedir: bes anlik is
+#      (kasa, kupon sil tekil+toplu, makas elle giris, islem gunlugu),
+#      uc uzun is (oran cek / tahmin uret / sonuc isle; ilk ve ucuncusu
+#      AG ISTEGI yapar) ve KUPON KAYDI. Hepsi DB'ye, denetim gunlugune
+#      (data/security_audit.jsonl), islem durumuna
+#      (data/panel_operations.json) ve is kilidine yazar.
+# UYARI: v2 ARTIK SALT OKUR DEGILDIR. Okuma yuzeyi salt-okur KALIR ve bu
+# satirla degil KOD duzeyinde tutulur: okuma rotalari `_conn` ile
+# `query_only=ON` acar, yazim rotalari ayri `_yaz_conn` kullanir.
+# (Bu blok bir donem save_coupon'u ACILMAMIS ilan ediyordu ve sekiz satir
+# yukaridaki KENDI listesiyle celisiyordu; kupon kaydi faz 2c'de acildi ve
+# celiski 2026-08-15'te giderildi. Kilit: tests/test_docs.py.)
+ReadWritePaths=/opt/odds_simulator/data
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+
+[Install]
+WantedBy=multi-user.target

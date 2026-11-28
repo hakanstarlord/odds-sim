@@ -1,0 +1,132 @@
+#!/usr/bin/env bash
+# OPS-01 restore tatbikati: en yeni yedegi GECICI dizine indirir, DB'yi acar
+# ve dogrular - canli veriye DOKUNMAZ. Test edilmemis yedek, yedek degildir:
+# kurulumda bir kez zorunlu, sonra sezon arasi rutini (bak-mig0to1 emsali).
+#
+# KULLANIM:
+#   odds-restore-tatbikat            DB + kapsam denetimi (gozetimsiz guvenli)
+#   odds-restore-tatbikat --zincir   + denetim zincirini ESCROW anahtariyla
+#                                    dogrular (INTERAKTIF: anahtari sorar)
+#
+# --zincir NEDEN AYRI VE VARSAYILAN DEGIL: escrow anahtarini INSAN girer
+# (parola yoneticisinden), yani TTY ister; ayrica bugun canlida zincir
+# olmayabilir. Gozetimsiz kosumun bu yuzden bloklanmamasi gerekir.
+#
+# --zincir NEDEN .env'DEN OKUMAZ: escrow'un kaniti, anahtarin SUNUCU DISI
+# kopyasinin ise yaramasidir. `.env`'den okusaydik yalnizca "sunucu kendini
+# dogrulayabiliyor" derdik - escrow hakkinda HICBIR SEY kanitlamazdi.
+set -euo pipefail
+
+ZINCIR=0
+[ "${1:-}" = "--zincir" ] && ZINCIR=1
+
+ENV_DOSYA=/etc/odds-backup.env
+ESCROW=${ODDS_ESCROW_DOSYA:-/etc/odds-backup.escrow}
+SURUM_KOK=${ODDS_SURUM_KOK:-/opt/odds_simulator/current}
+[ -r "$ENV_DOSYA" ] || { echo "HATA: $ENV_DOSYA yok/okunamiyor" >&2; exit 2; }
+set -a; . "$ENV_DOSYA"; set +a
+cd /   # sudo baslangic dizini /root olabilir; find erisilebilir cwd ister
+
+TMP=$(mktemp -d /tmp/odds-restore-XXXXXX)
+trap 'rm -rf "$TMP"' EXIT
+
+restic restore latest --target "$TMP"
+DB=$(find "$TMP" -name odds_sim.db -type f | head -1)
+[ -n "$DB" ] || { echo "HATA: yedekte odds_sim.db bulunamadi" >&2; exit 1; }
+
+python3 - "$DB" <<'PY'
+import sqlite3
+import sys
+
+c = sqlite3.connect(sys.argv[1])
+ok = c.execute("PRAGMA integrity_check").fetchone()[0]
+print("integrity_check:", ok)
+assert ok == "ok", "BUTUNLUK HATASI - yedek bozuk"
+for t in ("matches", "odds", "predictions", "coupons", "coupon_legs"):
+    n = c.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0]
+    print(f"  {t}: {n} satir")
+PY
+
+# KANIT DEFTERI DENETIMI (2026-08-18, kapsam genisletmesiyle birlikte):
+# tatbikat eskiden YALNIZ DB'ye bakiyordu, yani kapsam sessizce daralsa
+# "TATBIKAT OK" demeye devam ederdi - kapsam hatasini yakalayamayan bir
+# tatbikat, tam da onlemesi gereken sinifi kacirir. roi_results.csv aylarca
+# yedek disinda kaldi ve bu adim olsaydi ILK tatbikatta gorulurdu.
+echo
+echo "Kanit defterleri (kapsam denetimi):"
+EKSIK=0
+for f in roi_results.csv roi_calib.csv; do
+    if find "$TMP" -name "$f" -type f | grep -q .; then
+        echo "  VAR  $f"
+    else
+        echo "  EKSIK $f  <-- KAPSAM DARALDI"
+        EKSIK=1
+    fi
+done
+# Kosullu olanlar: henuz uretilmemis olabilirler (panel mutasyonu hic
+# kosulmadiysa denetim zinciri YOKTUR). Yoklugu HATA DEGIL, bilgi.
+for f in security_audit.jsonl panel_operations.json; do
+    if find "$TMP" -name "$f" -type f | grep -q .; then
+        echo "  VAR  $f"
+    else
+        echo "  (yok) $f - kaynakta da uretilmemis olabilir, kontrol edin"
+    fi
+done
+if find "$TMP" -type d -name ingest_snapshots | grep -q .; then
+    N=$(find "$TMP" -path '*ingest_snapshots*' -type f | wc -l)
+    echo "  VAR  ingest_snapshots/ ($N dosya)"
+else
+    echo "  EKSIK ingest_snapshots/  <-- KAPSAM DARALDI"
+    EKSIK=1
+fi
+[ "$EKSIK" = 0 ] || { echo "HATA: kapsam beklenenden dar" >&2; exit 1; }
+
+# ---- DENETIM ZINCIRI (--zincir; escrow'un GERCEK sinavi) ------------------
+if [ "$ZINCIR" = 1 ]; then
+    echo
+    echo "=== Denetim zinciri dogrulamasi (escrow anahtariyla) ==="
+    ZINCIR_DOSYA=$(find "$TMP" -name security_audit.jsonl -type f | head -1)
+    if [ -z "$ZINCIR_DOSYA" ]; then
+        echo "  Yedekte security_audit.jsonl YOK - panel mutasyonu hic"
+        echo "  kosmadiysa BEKLENEN durumdur; dogrulanacak zincir yok."
+    else
+        [ -r "$ESCROW" ] || {
+            echo "HATA: $ESCROW okunamiyor - beklenen parmak izi bilinmiyor" >&2
+            exit 2; }
+        BEKLENEN=$(awk '{print $1; exit}' "$ESCROW")
+        DOGRULAYICI=$(command -v odds-zincir-dogrula \
+                      || echo "$SURUM_KOK/deploy/bin/odds-zincir-dogrula")
+        [ -r "$DOGRULAYICI" ] || {
+            echo "HATA: odds-zincir-dogrula bulunamadi" >&2; exit 2; }
+        echo "  Beklenen parmak izi: $BEKLENEN"
+        echo "  AUDIT_LOG_HMAC_KEY'i PAROLA YONETICINDEN yapistirin."
+        echo "  (yazdiginiz gorunmez; Enter ile onaylayin)"
+        # -s: ekrana basmaz. Anahtar DEGISKENDE kalir ve ARGV'ye GECMEZ -
+        # komut satiri `ps` ciktisinda gorunur, sir argumana konmaz.
+        read -rs ANAHTAR </dev/tty
+        echo
+        # Betige STDIN ile gecirilir; alt surec ARGV'sinde anahtar yok.
+        set +e
+        printf '%s' "$ANAHTAR" | (cd "$SURUM_KOK" && \
+            "$SURUM_KOK/venv/bin/python" "$DOGRULAYICI" \
+                "$ZINCIR_DOSYA" "$BEKLENEN")
+        SONUC=$?
+        set -e
+        unset ANAHTAR
+        case "$SONUC" in
+            0) echo "  -> ESCROW SINAVI GECTI." ;;
+            3) echo "  -> zincir bos/yok; sinav uygulanamadi." ;;
+            *) echo "  -> ESCROW SINAVI BASARISIZ (cikis $SONUC)" >&2; exit 1 ;;
+        esac
+    fi
+fi
+
+echo
+echo "TATBIKAT OK - yukaridaki satir sayilarini canliyla karsilastirin"
+echo "(canli sayim komutu OPS01_OTURUM_NOTU.md'de; dunku yedekte kucuk fark"
+echo " normaldir, buyukluk sinifi tutmali)."
+if [ "$ZINCIR" = 0 ]; then
+    echo "NOT: denetim zinciri DOGRULANMADI - escrow sinavi icin"
+    echo "     'odds-restore-tatbikat --zincir' kosun (anahtari parola"
+    echo "     yoneticinizden ister). Sezon arasi rutininin parcasidir."
+fi
